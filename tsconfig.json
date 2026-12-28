@@ -7,5 +7,5 @@
     "strict": true, "noUncheckedIndexedAccess": true, "noEmit": true, "skipLibCheck": true
   },
   "include": ["src", "tests"],
-  "exclude": ["src/client", "tests/fake-services.ts"]
+  "exclude": ["src/client", "tests/e2e", "tests/support/fake-services.ts"]
 }

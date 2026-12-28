@@ -9,7 +9,7 @@
 
 Keep these rules:
 
-- All SQL stays in `src/db.ts`, with values passed separately.
+- All SQL stays in `src/db`, with values passed separately.
 - Every query about a user's codes includes the user ID.
 - Limits come from settings, never from the code.
 - A scan must redirect even if everything else fails.

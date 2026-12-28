@@ -17,19 +17,32 @@ One Cloudflare Worker serves two domains, and one D1 (SQLite) database stores ev
 
 **Every hour.** Re-check the links that were checked longest ago, delete expired limits, and send alerts.
 
-## Files
+## Folders
 
-| File | Job |
-|---|---|
-| `src/index.ts` | Routes for both domains |
-| `src/db.ts` | Every database query |
-| `src/auth.ts` | Google login, sessions, claiming a code |
-| `src/links.ts`, `src/webrisk.ts` | Link rules, and the safety check |
-| `src/limits.ts` | Bot check and IP hashing |
-| `src/hourly.ts` | The hourly job |
-| `src/pages.tsx`, `src/content.tsx`, `src/layout.tsx` | HTML |
-| `src/client/app.ts` | Browser script |
-| `src/env.ts` | Settings |
+```
+src/
+  index.ts       Entry point: picks the domain, starts the hourly job
+  app.ts         The main site, put together from its routes
+  config/        Settings and shared types
+  middleware/    Checks and headers for every request
+  routes/        One file per group of addresses
+  services/      Login, sessions, bot check, link safety check
+  db/            Every database query, one file per table
+  jobs/          The hourly job
+  lib/           Small helpers with no database access
+  views/         HTML pages, with the guides in views/guides
+  client/        Browser script
+tests/
+  unit/          Single functions
+  integration/   The whole Worker with a test database
+  e2e/           A real browser
+  support/       Test helpers and fake Google services
+migrations/      Database changes
+public/          Files served as they are
+docs/            Documents
+```
+
+A route may use services, `db` and views. Services may use `db` and `lib`. `db` and `lib` never use routes or views.
 
 ## Tables
 

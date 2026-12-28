@@ -1,0 +1,27 @@
+import { Hono } from 'hono'
+import type { App } from '../config/app'
+import { limit } from '../config/env'
+import { listCodes } from '../db/codes'
+import { currentUser } from '../services/session'
+import { codesPage } from '../views/codes'
+import { guides } from '../views/guides'
+import { homePage } from '../views/home'
+import { robots, sitemap } from '../views/search'
+
+export const pages = new Hono<App>()
+
+pages.get('/', async (c) => c.html(homePage(c.env, await currentUser(c))))
+pages.get('/codes', async (c) => {
+  const user = await currentUser(c)
+  if (!user) return c.redirect('/login?next=/codes')
+  return c.html(codesPage(c.env, user, await listCodes(c.env.DB, user.id), limit(c.env, 'MAX_CODES')))
+})
+
+for (const [path, render] of Object.entries(guides)) {
+  pages.get(path, (c) => {
+    c.header('cache-control', 'public, max-age=3600')
+    return c.html(render(c.env))
+  })
+}
+pages.get('/robots.txt', (c) => c.text(robots(c.env)))
+pages.get('/sitemap.xml', (c) => c.body(sitemap(c.env), 200, { 'content-type': 'application/xml' }))

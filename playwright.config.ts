@@ -1,7 +1,7 @@
 import { defineConfig } from '@playwright/test'
 
 export default defineConfig({
-  testDir: 'e2e',
+  testDir: 'tests/e2e',
   workers: 1,
   timeout: 40_000,
   use: { baseURL: 'http://localhost:8787', channel: process.env.CI ? undefined : 'chrome' },
