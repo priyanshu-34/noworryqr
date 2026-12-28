@@ -1,0 +1,14 @@
+# Copy to .dev.vars for local use. These values work only on localhost.
+SESSION_KEY=local-only-session-key-change-me
+IP_HASH_KEY=local-only-ip-hash-key-change-me
+GOOGLE_CLIENT_SECRET=local-only
+WEB_RISK_KEY=local-only
+TURNSTILE_SECRET=1x0000000000000000000000000000000AA
+ALERT_WEBHOOK=http://localhost:8788/alert
+# Limits. Live numbers are kept private, so choose your own.
+ANON_CODES_PER_DAY=50
+CREATES_PER_HOUR=50
+EDITS_PER_HOUR=50
+REPORTS_PER_DAY=50
+RECHECK_BATCH=40
+ALERT_AT=50000

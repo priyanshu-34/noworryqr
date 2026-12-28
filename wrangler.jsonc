@@ -1,0 +1,56 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "qrneverdies",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": false,
+  "assets": { "directory": "./public" },
+  "triggers": { "crons": ["0 * * * *"] },
+  "observability": { "enabled": true },
+  // Local settings. Secrets and limits are in .dev.vars.
+  "vars": {
+    "APP_NAME": "QR Never Dies",
+    "APP_HOST": "localhost:8787",
+    "SHORT_HOST": "s.localhost:8787",
+    "CONTACT_EMAIL": "hello@example.com",
+    "SOURCE_URL": "",
+    "MAKER": "SleepThenCode",
+    "MAX_CODES": "3",
+    "GOOGLE_CLIENT_ID": "local-client",
+    "GOOGLE_AUTH_URL": "http://localhost:8788/auth",
+    "GOOGLE_TOKEN_URL": "http://localhost:8788/token",
+    "WEB_RISK_URL": "http://localhost:8788/webrisk",
+    "TURNSTILE_URL": "http://localhost:8788/turnstile",
+    "TURNSTILE_SITEKEY": "1x00000000000000000000AA"
+  },
+  "d1_databases": [
+    { "binding": "DB", "database_name": "qrneverdies", "database_id": "00000000-0000-0000-0000-000000000000", "migrations_dir": "migrations" }
+  ],
+  "env": {
+    // Replace every example.com value before the first deploy. See docs/operations.md.
+    "production": {
+      "routes": [
+        { "pattern": "example.com", "custom_domain": true },
+        { "pattern": "s.example.com", "custom_domain": true }
+      ],
+      "vars": {
+        "APP_NAME": "QR Never Dies",
+        "APP_HOST": "example.com",
+        "SHORT_HOST": "s.example.com",
+        "CONTACT_EMAIL": "hello@example.com",
+        "SOURCE_URL": "",
+        "MAKER": "SleepThenCode",
+        "MAX_CODES": "3",
+        "GOOGLE_CLIENT_ID": "",
+        "GOOGLE_AUTH_URL": "https://accounts.google.com/o/oauth2/v2/auth",
+        "GOOGLE_TOKEN_URL": "https://oauth2.googleapis.com/token",
+        "WEB_RISK_URL": "https://webrisk.googleapis.com/v1/uris:search",
+        "TURNSTILE_URL": "https://challenges.cloudflare.com/turnstile/v0/siteverify",
+        "TURNSTILE_SITEKEY": ""
+      },
+      "d1_databases": [
+        { "binding": "DB", "database_name": "qrneverdies", "database_id": "00000000-0000-0000-0000-000000000000", "migrations_dir": "migrations" }
+      ]
+    }
+  }
+}

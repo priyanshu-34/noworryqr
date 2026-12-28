@@ -1,0 +1,8 @@
+#!/bin/sh
+# Stops a commit that contains a secret or a work email address.
+command -v gitleaks >/dev/null || { echo "Install gitleaks first: https://github.com/gitleaks/gitleaks"; exit 1; }
+case "$(git config user.email)" in
+  *@users.noreply.github.com) ;;
+  *) echo "Set user.email for this repository to your GitHub noreply address."; exit 1 ;;
+esac
+exec gitleaks git --pre-commit --staged --redact --no-banner

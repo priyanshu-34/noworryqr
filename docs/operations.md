@@ -1,0 +1,70 @@
+# Operations
+
+All commands act on the live site when they include `--env production --remote`.
+
+## First deploy
+
+1. Add both domains to Cloudflare. Pick the short domain carefully. It is printed inside every code and can never change.
+2. Create the database with `npx wrangler d1 create qrneverdies`, and put its ID under `env.production` in `wrangler.jsonc`.
+3. In Google Cloud, create an OAuth web client with the redirect address `https://<main domain>/auth/callback`, enable the Web Risk API, and create an API key limited to Web Risk.
+4. Create a Turnstile widget for the main domain.
+5. Replace every `example.com` and empty value under `env.production`.
+6. Set each secret with `npx wrangler secret put <NAME> --env production`:
+
+| Name | Value |
+|---|---|
+| `SESSION_KEY`, `IP_HASH_KEY` | Two different values from `openssl rand -hex 32` |
+| `GOOGLE_CLIENT_SECRET`, `WEB_RISK_KEY`, `TURNSTILE_SECRET` | From steps 3 and 4 |
+| `ALERT_WEBHOOK` | A Slack or Discord webhook address |
+| `ANON_CODES_PER_DAY` | Codes without login, per IP address |
+| `CREATES_PER_HOUR`, `EDITS_PER_HOUR` | Per user |
+| `REPORTS_PER_DAY` | Per IP address |
+| `RECHECK_BATCH` | Links to check each hour. The free plan allows 50 outside requests per run, so stay at 40 or below. |
+| `ALERT_AT` | Scans a day that trigger an alert |
+
+7. Run `npm run build`, then `npx wrangler d1 migrations apply DB --remote --env production`, then `npx wrangler deploy --env production`.
+8. Print a code, scan it on two phones, edit it, and scan it again.
+
+For automatic deploys, add the secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` to a GitHub environment named `production` that allows only the `main` branch, then set the variable `DEPLOY` to `true`.
+
+To undo a bad deploy, run `npx wrangler rollback --env production`. Database changes are not undone.
+
+## Review reports
+
+```bash
+npx wrangler d1 execute DB --env production --remote --command "SELECT r.created_at, r.code_id, c.status, c.url, r.reason FROM reports r JOIN codes c ON c.id = r.code_id ORDER BY r.id DESC LIMIT 20"
+```
+
+Do not open a reported link on your own computer. Look it up on a site such as urlscan.io.
+
+Block a code:
+
+```bash
+npx wrangler d1 execute DB --env production --remote --command "UPDATE codes SET status = 'blocked' WHERE id = 'Ab3xK9p'"
+```
+
+Unblock it only after its link is safe:
+
+```bash
+npx wrangler d1 execute DB --env production --remote --command "UPDATE codes SET status = 'active' WHERE id = 'Ab3xK9p' AND status = 'blocked'"
+```
+
+## Delete an account
+
+Check that the request came from the account's email address. This turns off the user's codes, removes their links, and deletes the user.
+
+```bash
+npx wrangler d1 execute DB --env production --remote --command "UPDATE codes SET status = 'deleted', url = '', name = '', user_id = NULL WHERE user_id = (SELECT id FROM users WHERE email = 'person@example.com'); DELETE FROM users WHERE email = 'person@example.com'"
+```
+
+## Back up every week
+
+```bash
+npx wrangler d1 export DB --env production --remote --output "backup-$(date +%F).sql"
+```
+
+Move the file to private, encrypted storage outside GitHub and Cloudflare. It contains email addresses. Test a restore by loading it into a new, empty database.
+
+## If a secret leaks
+
+Replace it at its source first, then run `wrangler secret put` again. Removing the commit is not enough. A new `SESSION_KEY` signs everyone out, which is safe.
