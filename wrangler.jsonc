@@ -6,7 +6,8 @@
   "workers_dev": false,
   "assets": { "directory": "./public" },
   "triggers": { "crons": ["0 * * * *"] },
-  "observability": { "enabled": true },
+  // Logs of single requests can hold IP addresses, so they stay off.
+  "observability": { "enabled": true, "logs": { "enabled": true, "invocation_logs": false } },
   // Local settings. Secrets and limits are in .dev.vars.
   "vars": {
     "APP_NAME": "QR Never Dies",

@@ -52,7 +52,7 @@ export function codesPage(list: HTMLElement) {
       location.reload()
     } catch (error) {
       const code = (error as Error).message
-      $('.error', dialog).textContent = code === 'limit' ? 'Only your oldest codes can be edited.' : errorText(code)
+      $('.error', dialog).textContent = code === 'limit' ? 'Only the first codes in your account can be edited.' : errorText(code)
       button.disabled = false
     }
   }

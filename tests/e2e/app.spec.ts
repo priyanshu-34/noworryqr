@@ -107,6 +107,29 @@ test('editing changes the printed code, and names are shown as text', async ({ p
   expect((await request.get(short, { maxRedirects: 0 })).status()).toBe(404)
 })
 
+test('explains a blocked bot check instead of waiting forever', async ({ page }) => {
+  await page.route('https://challenges.cloudflare.com/**', (route) => route.fulfill({ contentType: 'text/javascript', body: '' }))
+  await page.goto('/')
+  await create(page, 'shop.com/menu')
+  await expect(page.getByRole('alert')).toContainText('The bot check did not load')
+  await expect(page.getByRole('button', { name: 'Create QR code' })).toBeEnabled()
+})
+
+test('tells the truth when the session ended in an open tab', async ({ page, context }) => {
+  await signIn(page)
+  await page.goto('/')
+  await context.clearCookies()
+  await create(page, 'shop.com/late')
+  await expect(page.getByText('Sign in to edit this code later.')).toBeVisible({ timeout: 20_000 })
+})
+
+test('forgets the last code after signing in', async ({ page }) => {
+  await page.goto('/')
+  await page.evaluate(() => localStorage.setItem('lastCode', 'http://s.localhost:8787/Ab3xK9p'))
+  await signIn(page)
+  expect(await page.evaluate(() => localStorage.getItem('lastCode'))).toBeNull()
+})
+
 test('works with the keyboard alone', async ({ page }) => {
   await page.goto('/')
   await page.getByLabel(/^Editable/).focus()

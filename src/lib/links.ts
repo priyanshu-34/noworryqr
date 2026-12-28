@@ -9,6 +9,7 @@ const SHORTENERS = [
   'bit.ly', 'bitly.com', 'tinyurl.com', 't.co', 'goo.gl', 'is.gd', 'v.gd', 'ow.ly', 'buff.ly', 'cutt.ly',
   'rebrand.ly', 'shorturl.at', 't.ly', 'tiny.cc', 'rb.gy', 'bl.ink', 's.id', 'lnkd.in', 'shorte.st', 'adf.ly',
   'qrco.de', 'qr.page', 'me-qr.com', 'scan.page', 'l.ead.me', 'dub.sh', 'short.io', 'tny.im', 'u.to', 'soo.gd',
+  'x.gd', 'shorturl.com', 'bit.do', 'clck.ru', 'surl.li', 'urlz.fr', 'da.gd', 'qrfy.io', 'q-r.to',
 ]
 
 const within = (host: string, domains: string[]) => domains.some((d) => host === d || host.endsWith(`.${d}`))
@@ -38,6 +39,7 @@ export function normalizeLink(input: string, ownHosts: string[]): LinkResult {
   const result = parseLink(input)
   if (!result.ok) return result
   const host = new URL(result.url).hostname.replace(/\.$/, '')
+  if (/^\[|^[\d.]+$/.test(host)) return { ok: false, reason: 'invalid' } // an IP address
   if (within(host, ownHosts)) return { ok: false, reason: 'own' }
   if (within(host, SHORTENERS)) return { ok: false, reason: 'shortener' }
   return result

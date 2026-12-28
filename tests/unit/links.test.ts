@@ -23,6 +23,10 @@ describe('normalizeLink', () => {
     ['hi', 'invalid'],
     ['', 'invalid'],
     ['http://localhost:3000', 'invalid'],
+    ['http://192.168.1.1/admin', 'invalid'],
+    ['http://2130706433/', 'invalid'],
+    ['http://[::ffff:1.2.3.4]/', 'invalid'],
+    ['https://x.gd/a', 'shortener'],
     ['https://bit.ly/x', 'shortener'],
     ['https://bit.ly./x', 'shortener'],
     ['https://www.tinyurl.com/x', 'shortener'],
@@ -45,6 +49,10 @@ describe('checkLink', () => {
   it('answers unknown when Web Risk fails', async () => {
     services.risk = () => new Response('no', { status: 500 })
     expect(await checkLink('https://a.com', env)).toBe('unknown')
+    services.risk = () => new Response('slow down', { status: 429 })
+    expect(await checkLink('https://a.com', env)).toBe('unknown')
+    services.risk = () => new Response('bad link', { status: 400 })
+    expect(await checkLink('https://a.com', env)).toBe('uncheckable')
     services.risk = () => { throw new DOMException('slow', 'TimeoutError') }
     expect(await checkLink('https://a.com', env)).toBe('unknown')
   })

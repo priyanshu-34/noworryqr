@@ -13,9 +13,9 @@ One Cloudflare Worker serves two domains, and one D1 (SQLite) database stores ev
 
 **Create.** Bot check, limit, link rules, Web Risk, then one insert. If Web Risk does not answer, nothing is saved. Without login, the browser gets a secret key in a cookie, and the database keeps only its hash. Signing in from that browser moves the code into the account.
 
-**Edit.** The same link checks, then one update. Only a user's 3 oldest codes can be edited. This closes a way around the limit: signing out, making a code and signing in again.
+**Edit.** The same link checks, then one update. Only the first 3 codes in an account can be edited. This closes a way around the limit: signing out, making a code and signing in again.
 
-**Every hour.** Re-check the links that were checked longest ago, delete expired limits, and send alerts.
+**Every hour.** Delete expired limits and old reports, send alerts, and re-check the links that were checked longest ago.
 
 ## Folders
 
@@ -49,8 +49,8 @@ A route may use services, `db` and views. Services may use `db` and `lib`. `db` 
 - `users`: Google account number and email
 - `codes`: short ID, owner, link, status (`active`, `blocked`, `deleted`)
 - `daily_scans`: one row per code per day, not one per scan
-- `reports`: what people reported
-- `limits`: counters that expire within 24 hours, with hashed IP addresses
+- `reports`: what people reported, kept for 90 days
+- `limits`: counters that expire within two days, with hashed IP addresses
 
 ## Choices
 

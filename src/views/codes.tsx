@@ -25,7 +25,7 @@ export function codesPage(env: Env, user: User, codes: ListedCode[], max: number
                   <p>Goes to <span class="url">{code.url}</span></p>
                   <p class="soft">Code holds {shortUrl.replace(/^https?:\/\//, '')} · Made {day(code.created_at)}</p>
                   {code.status === 'blocked' && <p class="warn">This code is blocked because its link was unsafe. Email {env.CONTACT_EMAIL} if this is a mistake.</p>}
-                  {i >= max && <p class="warn">This code keeps working, but only your {max} oldest codes can be edited.</p>}
+                  {i >= max && <p class="warn">This code keeps working, but only the first {max} codes in your account can be edited.</p>}
                   <details><summary>{code.scans} {code.scans === 1 ? 'scan' : 'scans'}</summary><div class="days"></div></details>
                   <div class="row">
                     {i < max && <button data-edit>Edit</button>}

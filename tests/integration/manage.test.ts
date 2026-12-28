@@ -61,6 +61,7 @@ describe('managing codes', () => {
     expect((await create()).status).toBe(409)
     expect((await send('DELETE', '/api/codes/mine001', undefined, mine)).status).toBe(200)
     expect((await call(`${SHORT}/mine001`)).status).toBe(404)
+    expect(await codeRow('mine001')).toMatchObject({ url: '', name: '', user_id: null, status: 'deleted' })
     expect((await edit('mine001', { name: 'x' })).status).toBe(404)
     expect((await create()).status).toBe(201)
   })

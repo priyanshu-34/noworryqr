@@ -19,8 +19,8 @@ scan.get('/', (c) => c.redirect(`${origin(c.env.APP_HOST)}/`))
 
 scan.get('/:id{[A-Za-z0-9]{7}}', async (c) => {
   const code = await getCode(c.env.DB, c.req.param('id'))
-  if (!code || code.status === 'deleted') return c.html(messagePage(c.env, 'notFound'), 404)
-  if (code.status === 'blocked') return c.html(messagePage(c.env, 'blocked'), 410)
+  if (!code || code.status === 'deleted') return c.html(messagePage(c.env, 'notFound', true), 404)
+  if (code.status === 'blocked') return c.html(messagePage(c.env, 'blocked', true), 410)
   if (c.req.method === 'GET') {
     const day = new Date().toISOString().slice(0, 10)
     c.executionCtx.waitUntil(addScan(c.env.DB, code.id, day).catch((error) => console.error('Scan not counted', error)))
@@ -28,8 +28,8 @@ scan.get('/:id{[A-Za-z0-9]{7}}', async (c) => {
   return c.redirect(code.url)
 })
 
-scan.notFound((c) => c.html(messagePage(c.env, 'notFound'), 404))
+scan.notFound((c) => c.html(messagePage(c.env, 'notFound', true), 404))
 scan.onError((error, c) => {
   console.error(error)
-  return c.html(messagePage(c.env, 'tryAgain'), 503, { 'retry-after': '30' })
+  return c.html(messagePage(c.env, 'tryAgain', true), 503, { 'retry-after': '30' })
 })

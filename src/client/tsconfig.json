@@ -1,1 +1,1 @@
-{ "extends": "../../tsconfig.json", "compilerOptions": { "lib": ["ES2023", "DOM", "DOM.Iterable"], "types": [] }, "include": ["."], "exclude": [] }
+{ "extends": "../../tsconfig.json", "compilerOptions": { "lib": ["ES2024", "DOM", "DOM.Iterable"], "types": [] }, "include": ["."], "exclude": [] }

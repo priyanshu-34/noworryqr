@@ -14,6 +14,10 @@ export async function hitLimit(db: D1Database, key: string, max: number, ttlSeco
   return row!.count > max
 }
 
+/** Gives one use back. */
+export const releaseLimit = (db: D1Database, key: string) =>
+  db.prepare('UPDATE limits SET count = count - 1 WHERE key = ? AND count > 0').bind(key).run()
+
 export const clearLimit = (db: D1Database, key: string) => db.prepare('DELETE FROM limits WHERE key = ?').bind(key).run()
 
 export const deleteExpiredLimits = (db: D1Database, time: number) =>

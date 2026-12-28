@@ -11,6 +11,8 @@ export type Code = {
   created_at: string
   updated_at: string
   checked_at: string
+  /** When the code joined the account. */
+  owned_at: string | null
 }
 
 export const getCode = (db: D1Database, id: string) =>
@@ -24,8 +26,8 @@ export async function createCode(db: D1Database, code: NewCode, maxPerUser: numb
     try {
       const row = await db
         .prepare(
-          `INSERT INTO codes (id, user_id, claim_hash, url, name, created_at, updated_at, checked_at)
-           SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?6, ?6
+          `INSERT INTO codes (id, user_id, claim_hash, url, name, created_at, updated_at, checked_at, owned_at)
+           SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?6, ?6, CASE WHEN ?2 IS NULL THEN NULL ELSE ?6 END
            WHERE ?2 IS NULL OR (SELECT COUNT(*) FROM codes WHERE user_id = ?2 AND status != 'deleted') < ?7
            RETURNING *`,
         )
@@ -41,8 +43,8 @@ export async function createCode(db: D1Database, code: NewCode, maxPerUser: numb
 
 export async function claimCode(db: D1Database, id: string, claimHash: string, userId: string): Promise<boolean> {
   const { meta } = await db
-    .prepare('UPDATE codes SET user_id = ?, claim_hash = NULL WHERE id = ? AND claim_hash = ? AND user_id IS NULL')
-    .bind(userId, id, claimHash)
+    .prepare('UPDATE codes SET user_id = ?, owned_at = ?, claim_hash = NULL WHERE id = ? AND claim_hash = ? AND user_id IS NULL')
+    .bind(userId, now(), id, claimHash)
     .run()
   return meta.changes > 0
 }
@@ -55,7 +57,7 @@ export async function listCodes(db: D1Database, userId: string): Promise<ListedC
   const { results } = await db
     .prepare(
       `SELECT c.*, COALESCE((SELECT SUM(count) FROM daily_scans WHERE code_id = c.id), 0) AS scans
-       FROM codes c WHERE c.user_id = ? AND c.status != 'deleted' ORDER BY c.created_at, c.id`,
+       FROM codes c WHERE c.user_id = ? AND c.status != 'deleted' ORDER BY c.owned_at, c.id`,
     )
     .bind(userId)
     .all<ListedCode>()
@@ -68,10 +70,10 @@ export const getOwnCode = (db: D1Database, id: string, userId: string) =>
     .bind(id, userId)
     .first<Code>()
 
-/** Only the oldest codes of a user can be edited, up to the free limit. */
+/** Only the first codes in an account can be edited, up to the free limit. */
 export async function isEditable(db: D1Database, id: string, userId: string, max: number): Promise<boolean> {
   const { results } = await db
-    .prepare("SELECT id FROM codes WHERE user_id = ? AND status != 'deleted' ORDER BY created_at, id LIMIT ?")
+    .prepare("SELECT id FROM codes WHERE user_id = ? AND status != 'deleted' ORDER BY owned_at, id LIMIT ?")
     .bind(userId, max)
     .all<{ id: string }>()
   return results.some((row) => row.id === id)
@@ -91,10 +93,10 @@ export async function updateCode(
   return meta.changes > 0
 }
 
-/** The row stays, so the ID is never given to anyone else. */
+/** The empty row stays, so the ID is never given to anyone else. */
 export async function deleteCode(db: D1Database, id: string, userId: string): Promise<boolean> {
   const { meta } = await db
-    .prepare("UPDATE codes SET status = 'deleted', updated_at = ? WHERE id = ? AND user_id = ? AND status != 'deleted'")
+    .prepare("UPDATE codes SET status = 'deleted', url = '', name = '', user_id = NULL, updated_at = ? WHERE id = ? AND user_id = ? AND status != 'deleted'")
     .bind(now(), id, userId)
     .run()
   return meta.changes > 0
@@ -117,10 +119,13 @@ export async function markChecked(db: D1Database, ids: string[], time: string): 
     .run()
 }
 
-/** Blocks a code only if it still has the link that was checked. */
-export async function blockCode(db: D1Database, id: string, url: string): Promise<void> {
+/** Blocks each code only if it still has the link that was checked. */
+export async function blockCodes(db: D1Database, codes: Code[]): Promise<void> {
   await db
-    .prepare("UPDATE codes SET status = 'blocked', updated_at = ? WHERE id = ? AND url = ? AND status = 'active'")
-    .bind(now(), id, url)
+    .prepare(
+      `UPDATE codes SET status = 'blocked', updated_at = ?
+       WHERE status = 'active' AND (id, url) IN (SELECT value ->> 0, value ->> 1 FROM json_each(?))`,
+    )
+    .bind(now(), JSON.stringify(codes.map(({ id, url }) => [id, url])))
     .run()
 }

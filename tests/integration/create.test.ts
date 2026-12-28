@@ -14,7 +14,8 @@ describe('creating without login', () => {
   it('creates one code and stores only a hash of its key', async () => {
     const res = await create({}, { name: ' Menu ' })
     expect(res.status).toBe(201)
-    const { id, shortUrl } = await res.json<any>()
+    const { id, shortUrl, owned } = await res.json<any>()
+    expect(owned).toBe(false)
     expect(id).toMatch(/^[A-Za-z0-9]{7}$/)
     expect(shortUrl).toBe(`https://s.test/${id}`)
     const cookie = res.headers.get('set-cookie')!
@@ -57,6 +58,13 @@ describe('creating without login', () => {
     services.risk = () => new Response('', { status: 500 })
     expect((await create()).status).toBe(503)
     expect(await total()).toBe(0)
+  })
+
+  it('gives the use back when the link check is down', async () => {
+    services.risk = () => new Response('', { status: 500 })
+    for (let i = 0; i < 4; i++) expect((await create()).status).toBe(503)
+    services.risk = () => Response.json({})
+    expect((await create()).status).toBe(201)
   })
 
   it('refuses requests from other sites', async () => {

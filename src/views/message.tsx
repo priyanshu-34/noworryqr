@@ -10,11 +10,10 @@ const MESSAGES = {
   reported: ['Thank you', 'We received your report and will review the code.'],
 }
 
-export function messagePage(env: Env, kind: keyof typeof MESSAGES) {
+export function messagePage(env: Env, kind: keyof typeof MESSAGES, plain = false) {
   const [title, text] = MESSAGES[kind]
-  const forScanner = kind === 'notFound' || kind === 'blocked'
   return page(
-    <Layout env={env} title={title!} description={text!} plain={forScanner}>
+    <Layout env={env} title={title!} description={text!} plain={plain}>
       <section class="text">
         <h1>{title}</h1>
         <p>{text}</p>

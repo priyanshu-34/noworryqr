@@ -71,13 +71,53 @@ describe('hourly job', () => {
     expect(alerts()).toEqual([])
   })
 
-  it('sends the number of new reports', async () => {
+  it('sends the number of new reports once, and retries a failed alert', async () => {
     await addCode('mycode1')
-    await env.DB.prepare(
-      "INSERT INTO reports (code_id, reason, created_at) VALUES ('mycode1','x','2026-03-01T09:10:00.000Z'), ('mycode1','x','2026-03-01T09:59:59.999Z'), ('mycode1','x','2026-03-01T08:59:00.000Z')",
-    ).run()
+    const add = (time: string) =>
+      env.DB.prepare("INSERT INTO reports (code_id, reason, created_at) VALUES ('mycode1', 'x', ?)").bind(time).run()
+    await add('2026-03-01T09:10:00.000Z')
+    await add('2026-03-01T09:59:00.000Z')
+    services.alert = () => new Response('', { status: 500 })
     await runHourly(env, NOW)
-    expect(alerts()).toEqual(['New reports to review: 2'])
+    services.alert = () => new Response('ok')
+    await runHourly(env, new Date(NOW.getTime() + 3600_000))
+    await runHourly(env, new Date(NOW.getTime() + 7200_000))
+    expect(alerts()).toEqual(Array(2).fill('New reports to review: 2'))
+  })
+
+  it('checks yesterday at midnight, so late scans are not missed', async () => {
+    await env.DB.prepare("INSERT INTO daily_scans VALUES ('a','2026-02-28',10)").run()
+    await runHourly(env, new Date('2026-03-01T00:00:04.000Z'))
+    expect(alerts()).toHaveLength(1)
+  })
+
+  it('tries unanswered links again, and moves past links that Google cannot read', async () => {
+    await addCode('goodone', { url: 'https://good.com/' })
+    await addCode('timeout', { url: 'https://slow.com/' })
+    await addCode('strange', { url: 'https://odd.com/' })
+    services.risk = (uri) => uri.includes('good') ? Response.json({}) : new Response('', { status: uri.includes('slow') ? 429 : 400 })
+    await runHourly(env, NOW)
+    expect(await checked()).toBe(2)
+    expect((await codeRow('timeout')).checked_at).not.toBe(NOW.toISOString())
+  })
+
+  it('stays within the free plan limit of 50 queries', async () => {
+    for (let i = 0; i < 40; i++) await addCode(`code0${String(i).padStart(2, '0')}`)
+    await env.DB.prepare("INSERT INTO reports (code_id, reason, created_at) VALUES ('code001','x','2026-03-01T09:10:00.000Z')").run()
+    await env.DB.prepare("INSERT INTO daily_scans VALUES ('a','2026-03-01',10), ('a','2026-02-28',10)").run()
+    services.risk = () => Response.json({ threat: {} })
+    let queries = 0
+    const DB = new Proxy(env.DB, { get: (db, key) => key === 'prepare' ? (sql: string) => (queries++, db.prepare(sql)) : Reflect.get(db, key) })
+    await runHourly({ ...env, DB }, new Date('2026-03-01T00:00:04.000Z'))
+    expect(queries).toBeLessThan(25)
+    expect((await env.DB.prepare("SELECT COUNT(*) n FROM codes WHERE status = 'blocked'").first<any>()).n).toBe(40)
+  })
+
+  it('deletes reports after 90 days', async () => {
+    await addCode('mycode1')
+    await env.DB.prepare("INSERT INTO reports (code_id, reason, created_at) VALUES ('mycode1','old','2025-11-01T00:00:00.000Z'), ('mycode1','new','2026-02-20T00:00:00.000Z')").run()
+    await runHourly(env, NOW)
+    expect((await env.DB.prepare('SELECT reason FROM reports').all<any>()).results).toEqual([{ reason: 'new' }])
   })
 
   it('runs the other steps when one fails', async () => {

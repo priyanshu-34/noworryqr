@@ -2,7 +2,7 @@ import { Hono } from 'hono'
 import type { App, C } from '../config/app'
 import { hostname, limit, origin } from '../config/env'
 import { createCode, deleteCode, getOwnCode, isEditable, listCodes, updateCode } from '../db/codes'
-import { hitLimit } from '../db/limits'
+import { hitLimit, releaseLimit } from '../db/limits'
 import { scansByDay } from '../db/scans'
 import { randomHex, sha256 } from '../lib/crypto'
 import { ipKey } from '../lib/ip'
@@ -23,6 +23,7 @@ async function acceptLink(c: C, input: unknown): Promise<string | Response> {
   if (!link.ok) return c.json({ error: link.reason }, 422)
   const safety = await checkLink(link.url, c.env)
   if (safety === 'unsafe') return c.json({ error: 'unsafe' }, 422)
+  if (safety === 'uncheckable') return c.json({ error: 'invalid' }, 422)
   if (safety === 'unknown') return c.json({ error: 'check_failed' }, 503)
   return link.url
 }
@@ -33,13 +34,16 @@ codes.post('/', async (c) => {
 
   const body = await readBody(c)
   if (!(await verifyBot(body.botToken, clientIp(c), c.env))) return c.json({ error: 'bot' }, 403)
-  const tooMany = user
-    ? await hitLimit(c.env.DB, `create:${user.id}`, limit(c.env, 'CREATES_PER_HOUR'), HOUR)
-    : await hitLimit(c.env.DB, `ip:${await ipKey(clientIp(c), c.env)}`, limit(c.env, 'ANON_CODES_PER_DAY'), DAY)
-  if (tooMany) return c.json({ error: 'too_many' }, 429)
+  const key = user ? `create:${user.id}` : `ip:${await ipKey(clientIp(c), c.env)}`
+  const [max, seconds] = user ? [limit(c.env, 'CREATES_PER_HOUR'), HOUR] : [limit(c.env, 'ANON_CODES_PER_DAY'), DAY]
+  if (await hitLimit(c.env.DB, key, max, seconds)) return c.json({ error: 'too_many' }, 429)
 
   const url = await acceptLink(c, body.url)
-  if (typeof url !== 'string') return url
+  if (typeof url !== 'string') {
+    // An outage on our side must not use up someone's limit.
+    if (url.status === 503) await releaseLimit(c.env.DB, key)
+    return url
+  }
   const claimSecret = user ? null : randomHex()
   const code = await createCode(
     c.env.DB,
@@ -48,7 +52,7 @@ codes.post('/', async (c) => {
   )
   if (code === 'limit') return c.json({ error: 'limit' }, 409)
   if (claimSecret) setClaim(c, code.id, claimSecret)
-  return c.json({ id: code.id, shortUrl: `${origin(c.env.SHORT_HOST)}/${code.id}` }, 201)
+  return c.json({ id: code.id, shortUrl: `${origin(c.env.SHORT_HOST)}/${code.id}`, owned: !!user }, 201)
 })
 
 codes.get('/', async (c) => {

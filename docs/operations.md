@@ -4,7 +4,7 @@ All commands act on the live site when they include `--env production --remote`.
 
 ## First deploy
 
-1. Add both domains to Cloudflare. Pick the short domain carefully. It is printed inside every code and can never change.
+1. Add both domains to Cloudflare, and turn on **Always Use HTTPS** for each. Pick the short domain carefully. It is printed inside every code and can never change.
 2. Create the database with `npx wrangler d1 create qrneverdies`, and put its ID under `env.production` in `wrangler.jsonc`.
 3. In Google Cloud, create an OAuth web client with the redirect address `https://<main domain>/auth/callback`, enable the Web Risk API, and create an API key limited to Web Risk.
 4. Create a Turnstile widget for the main domain.
@@ -59,6 +59,8 @@ npx wrangler d1 execute DB --env production --remote --command "UPDATE codes SET
 
 ## Back up every week
 
+Run this at the quietest hour. While D1 exports, other database requests wait, so scans can fail.
+
 ```bash
 npx wrangler d1 export DB --env production --remote --output "backup-$(date +%F).sql"
 ```
@@ -67,4 +69,4 @@ Move the file to private, encrypted storage outside GitHub and Cloudflare. It co
 
 ## If a secret leaks
 
-Replace it at its source first, then run `wrangler secret put` again. Removing the commit is not enough. A new `SESSION_KEY` signs everyone out, which is safe.
+Replace it at its source first, then run `npx wrangler secret put <NAME> --env production`. Removing the commit is not enough. A new `SESSION_KEY` signs everyone out, which is safe.

@@ -14,7 +14,8 @@ CREATE TABLE codes (
   status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'blocked', 'deleted')),
   created_at TEXT NOT NULL,
   updated_at TEXT NOT NULL,
-  checked_at TEXT NOT NULL
+  checked_at TEXT NOT NULL,
+  owned_at TEXT
 );
 CREATE INDEX codes_user ON codes(user_id);
 CREATE INDEX codes_checked ON codes(checked_at) WHERE status = 'active';
@@ -31,9 +32,11 @@ CREATE TABLE reports (
   id INTEGER PRIMARY KEY,
   code_id TEXT NOT NULL REFERENCES codes(id),
   reason TEXT NOT NULL,
-  created_at TEXT NOT NULL
+  created_at TEXT NOT NULL,
+  alerted INTEGER NOT NULL DEFAULT 0
 );
 CREATE INDEX reports_code ON reports(code_id);
+CREATE INDEX reports_new ON reports(id) WHERE alerted = 0;
 
 CREATE TABLE limits (
   key TEXT PRIMARY KEY,

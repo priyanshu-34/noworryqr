@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest'
+import { safeNext } from '../../src/services/google-login'
 import { sessionValue } from '../../src/services/session'
 import { sha256 } from '../../src/lib/crypto'
 import { addCode, addUser, APP, call, codeRow, env, mockServices, send, services, SHORT } from '../support/helpers'
@@ -50,9 +51,11 @@ describe('Google login', () => {
     expect(cookieOf(res, 'session')).toBeUndefined()
   })
 
-  it.each(['https://evil.com', '//evil.com', '/\\evil.com', '/\t/evil.com', 'evil'])('does not send people to %s', async (next) => {
+  it.each(['https://evil.com', '//evil.com', '/\\evil.com', '/\t/evil.com', '/.//evil.com', '/..//evil.com', 'evil'])('does not send people to %s', async (next) => {
     expect((await logIn({ next })).headers.get('location')).toBe('/codes')
   })
+
+  it.each(['/.//evil.com', '/..//evil.com'])('safeNext refuses %s', (next) => expect(safeNext(next, env)).toBe('/codes'))
 
   it('logs out', async () => {
     const res = await send('POST', '/logout')
@@ -99,6 +102,17 @@ describe('claiming the first code', () => {
     await addCode('Ab3xK9p', { user_id: 'u9', claim_hash: await sha256(SECRET) })
     await logIn({ cookie: `claim=Ab3xK9p.${SECRET}` })
     expect((await codeRow('Ab3xK9p')).user_id).toBe('u9')
+  })
+
+  it('does not lock an owned code when an older one is claimed', async () => {
+    await logIn()
+    const [user] = await users()
+    for (const id of ['aaaaaaa', 'bbbbbbb', 'ccccccc']) await addCode(id, { user_id: user.id })
+    await addCode('Ab3xK9p', { claim_hash: await sha256(SECRET), created_at: '2025-01-01T00:00:00.000Z' })
+    const res = await logIn({ cookie: `claim=Ab3xK9p.${SECRET}` })
+    const edit = (id: string) => send('PATCH', `/api/codes/${id}`, { name: 'x' }, { cookie: cookieOf(res, 'session')! })
+    expect((await edit('ccccccc')).status).toBe(200)
+    expect((await edit('Ab3xK9p')).status).toBe(403)
   })
 
   it('claims a fourth code, which keeps working', async () => {

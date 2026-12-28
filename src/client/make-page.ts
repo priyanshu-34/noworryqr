@@ -43,8 +43,8 @@ export function makePage(form: HTMLFormElement) {
         button.textContent = 'Creating…'
         const botToken = await getToken(form)
         const code = await api('POST', '/api/codes', { url: link.url, name: name.value, botToken }).finally(resetCheck)
-        if (!signedIn) localStorage.setItem('lastCode', code.shortUrl)
-        await show(code.shortUrl, signedIn ? 'Saved in My codes. You can change its link there at any time.' : CLAIM)
+        if (!code.owned) localStorage.setItem('lastCode', code.shortUrl)
+        await show(code.shortUrl, code.owned ? 'Saved in My codes. You can change its link there at any time.' : CLAIM)
       }
       if (innerWidth < 800) $('#result').scrollIntoView({ block: 'start' })
     } catch (error) {
@@ -76,6 +76,5 @@ export function makePage(form: HTMLFormElement) {
 
   // Someone who left without downloading can still get their code.
   const last = localStorage.getItem('lastCode')
-  if (signedIn) localStorage.removeItem('lastCode')
-  else if (last) void show(last, CLAIM)
+  if (last && !signedIn) void show(last, CLAIM)
 }

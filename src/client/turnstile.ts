@@ -6,41 +6,57 @@ declare const turnstile: {
   render(el: HTMLElement, options: Record<string, unknown>): string
   reset(id: string): void
 }
-let widget: Promise<string> | undefined
-let giveToken: (token: string) => void
-let token: Promise<string>
-const waitForToken = () => (token = new Promise((resolve) => (giveToken = resolve)))
+const failed = () => new Error('no_check')
+const WAIT = 60_000
 
-export function startCheck(form: HTMLElement) {
+let widget: Promise<string> | undefined
+let token = Promise.withResolvers<string>()
+token.promise.catch(() => {})
+
+function waitForToken() {
+  token = Promise.withResolvers<string>()
+  token.promise.catch(() => {})
+}
+
+export function startCheck(form: HTMLElement): Promise<string> {
   widget ??= new Promise<string>((resolve, reject) => {
-    waitForToken()
     const script = document.createElement('script')
     script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit'
-    script.onload = () =>
-      resolve(turnstile.render($('#check'), {
-        sitekey: form.dataset.sitekey,
-        appearance: 'interaction-only',
-        callback: (value: string) => giveToken(value),
-        'expired-callback': waitForToken,
-      }))
-    script.onerror = () => {
-      widget = undefined
-      reject(new Error('no_check'))
+    script.onerror = () => reject(failed())
+    script.onload = () => {
+      try {
+        resolve(turnstile.render($('#check'), {
+          sitekey: form.dataset.sitekey,
+          appearance: 'interaction-only',
+          callback: (value: string) => token.resolve(value),
+          'expired-callback': waitForToken,
+          'error-callback': () => token.reject(failed()),
+        }))
+      } catch {
+        // An ad blocker can replace the script with an empty one.
+        reject(failed())
+      }
     }
     document.head.append(script)
   })
-  widget.catch(() => {})
+  widget.catch(() => (widget = undefined))
   return widget
 }
 
-export async function getToken(form: HTMLElement): Promise<string> {
-  await startCheck(form)
-  const late = new Promise<never>((_, reject) => setTimeout(() => reject(new Error('no_check')), 60_000))
-  return Promise.race([token, late])
+export function getToken(form: HTMLElement): Promise<string> {
+  const late = new Promise<never>((_, reject) => setTimeout(() => reject(failed()), WAIT))
+  return Promise.race([startCheck(form).then(() => token.promise), late]).catch(async (error) => {
+    await resetCheck()
+    throw error
+  })
 }
 
 /** Each token works once, so this asks for the next one. */
 export async function resetCheck(): Promise<void> {
   waitForToken()
-  turnstile.reset(await widget!)
+  try {
+    if (widget) turnstile.reset(await widget)
+  } catch {
+    widget = undefined
+  }
 }

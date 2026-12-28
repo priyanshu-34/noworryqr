@@ -50,7 +50,14 @@ describe('scanning a code', () => {
   it('asks people to try again when the database is down', async () => {
     await env.DB.prepare('DROP TABLE reports').run()
     await env.DB.prepare('DROP TABLE codes').run()
-    expect((await call(`${SHORT}/Ab3xK9p`)).status).toBe(503)
+    const res = await call(`${SHORT}/Ab3xK9p`)
+    expect(res.status).toBe(503)
+    expect(await res.text()).not.toMatch(/href="\/(login|report|about)/)
+  })
+
+  it('moves the main site to https', async () => {
+    const res = await call('http://app.test/about?a=1')
+    expect([res.status, res.headers.get('location')]).toEqual([301, `${APP}/about?a=1`])
   })
 
   it('keeps the two domains separate', async () => {

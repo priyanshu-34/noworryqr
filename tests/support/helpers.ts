@@ -49,8 +49,8 @@ const NOW = '2026-01-01T00:00:00.000Z'
 export async function addCode(id: string, over: Partial<Record<string, string | null>> = {}) {
   const row = { url: 'https://shop.com/menu', name: '', status: 'active', user_id: null, claim_hash: null, created_at: NOW, checked_at: NOW, ...over }
   await env.DB.prepare(
-    `INSERT INTO codes (id, user_id, claim_hash, url, name, status, created_at, updated_at, checked_at) VALUES (?,?,?,?,?,?,?,?,?)`,
-  ).bind(id, row.user_id, row.claim_hash, row.url, row.name, row.status, row.created_at, row.created_at, row.checked_at).run()
+    `INSERT INTO codes (id, user_id, claim_hash, url, name, status, created_at, updated_at, checked_at, owned_at) VALUES (?,?,?,?,?,?,?,?,?,?)`,
+  ).bind(id, row.user_id, row.claim_hash, row.url, row.name, row.status, row.created_at, row.created_at, row.checked_at, row.user_id && row.created_at).run()
 }
 export async function addUser(id: string) {
   await env.DB.prepare('INSERT INTO users VALUES (?,?,?,?)').bind(id, `google-${id}`, `${id}@mail.test`, NOW).run()

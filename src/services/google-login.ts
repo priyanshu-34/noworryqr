@@ -13,7 +13,7 @@ export function safeNext(next: string | undefined, env: Env): string {
   const home = origin(env.APP_HOST)
   try {
     const url = new URL(next ?? '', home)
-    if (next?.startsWith('/') && url.origin === home) return url.pathname + url.search
+    if (next?.startsWith('/') && url.origin === home && !url.pathname.startsWith('//')) return url.pathname + url.search
   } catch {}
   return '/codes'
 }
