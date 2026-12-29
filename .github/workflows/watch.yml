@@ -1,0 +1,25 @@
+# GitHub emails the owner when this fails. It runs outside Cloudflare, so it also notices when Cloudflare is down.
+name: Is the site up?
+on:
+  schedule:
+    - cron: '17,47 * * * *'
+  workflow_dispatch:
+permissions: {}
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      SITE: ${{ vars.WATCH_SITE || 'https://app.qrneverdies.workers.dev' }}
+      SCANS: ${{ vars.WATCH_SCANS || 'https://s.qrneverdies.workers.dev' }}
+    steps:
+      - name: The home page opens
+        run: curl -sS --fail --max-time 15 --retry 3 --retry-all-errors --retry-delay 20 "$SITE/" | grep -q 'Create QR code'
+      - name: Scans reach the database
+        # This code does not exist. Only a working app and database can answer that it was deleted or mistyped.
+        run: |
+          for try in 1 2 3; do
+            curl -sS --max-time 15 "$SCANS/0000000" | grep -q 'the link was typed wrongly' && exit 0
+            sleep 20
+          done
+          exit 1

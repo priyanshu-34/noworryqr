@@ -21,7 +21,7 @@ Codes made there stop working when the test version is removed, so never print t
 |---|---|
 | `SESSION_KEY`, `IP_HASH_KEY`, `CONTENT_KEY` | Three different values from `openssl rand -hex 32`. Keep a private copy of `CONTENT_KEY`, because saved fixed codes cannot be read without it. Never store it with the database backup. |
 | `GOOGLE_CLIENT_SECRET`, `TURNSTILE_SECRET` | From steps 3 and 4 |
-| `ALERT_WEBHOOK` | A Slack or Discord webhook address |
+| `ALERT_WEBHOOK` | Where alerts go: a Slack or Discord webhook, or a free [ntfy](https://ntfy.sh) topic such as `https://ntfy.sh/<long random name>?tpl=yes&m={{.text}}`. Anyone who knows a topic name can read it, so keep it private. |
 | `ANON_CODES_PER_DAY` | Codes without login, per IP address |
 | `CREATES_PER_HOUR`, `EDITS_PER_HOUR` | Per user |
 | `REPORTS_PER_DAY` | Per IP address |
@@ -35,6 +35,11 @@ Codes made there stop working when the test version is removed, so never print t
 For automatic deploys, add the secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` to a GitHub environment named `production` that allows only the `main` branch, then set the variable `DEPLOY` to `true`.
 
 To undo a bad deploy, run `npx wrangler rollback --env production`. Database changes are not undone.
+
+## Alerts
+
+- **The site is down:** `.github/workflows/watch.yml` opens the home page and a scan page twice an hour from GitHub. When it fails, GitHub emails the person who last changed its schedule. After launch, set the GitHub variables `WATCH_SITE` and `WATCH_SCANS` to the real addresses. In a public repository, GitHub turns the schedule off after 60 days without a commit, and emails first.
+- **New reports, or too many scans in a day:** the hourly job sends a message to `ALERT_WEBHOOK`. It holds only a number, never a link or a person's details.
 
 ## Review reports
 
