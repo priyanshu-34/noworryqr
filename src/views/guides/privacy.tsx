@@ -14,7 +14,7 @@ export const privacy = (env: Env) => (
       <li>Fixed codes are drawn in your browser. If you are not signed in, their links, WiFi details, contacts, WhatsApp numbers and messages are never sent to us.</li>
       <li>If you are signed in, we save your fixed codes in your account until you delete them. That includes WiFi passwords and contact details. They are encrypted in our database.</li>
       <li>Pictures you upload to <a href="/will-this-qr-code-die">check a QR code</a> stay in your browser.</li>
-      <li>Colours, logos and frame text also stay in your browser. We do not save them.</li>
+      <li>If you are not signed in, colours, logos and frame text stay in your browser. If you are signed in, we save them with your code until you delete it. They are encrypted in our database.</li>
     </ul>
     <h2>When you visit any page</h2>
     <p>To stop abuse, Cloudflare counts requests from your IP address for one minute. We do not keep these counts.</p>
@@ -26,13 +26,13 @@ export const privacy = (env: Env) => (
       <li><b>claim</b> lets you move your first code into your account. It lasts up to a year.</li>
       <li><b>login</b> protects the sign-in step for 10 minutes.</li>
     </ul>
-    <p>Your browser also remembers your last code on this device, so you can download it again.</p>
+    <p>Your browser also remembers your last code and its design on this device, so you can download it again.</p>
     <h2>Other companies involved</h2>
     <ul>
       <li><b>Cloudflare</b> hosts the site, so your requests and IP address pass through it. Its Turnstile check tells people from bots. We also ask it whether the website in an editable code is unsafe, and send only the website name.</li>
       <li><b>Google</b> handles sign in.</li>
     </ul>
     <h2>Deleting your data</h2>
-    <p>Deleting a code turns it off for good and removes its link and name. We keep its ID and scan counts, so the ID is never given to anyone else. Deleting a saved fixed code removes it completely. To delete your account, links and saved codes, email {env.CONTACT_EMAIL} from the address you signed in with.</p>
+    <p>Deleting a code turns it off for good and removes its link, name and design. We keep its ID and scan counts, so the ID is never given to anyone else. Deleting a saved fixed code removes it completely. To delete your account, links and saved codes, email {env.CONTACT_EMAIL} from the address you signed in with.</p>
   </Article>
 )

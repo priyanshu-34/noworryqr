@@ -2,6 +2,7 @@ import { type Env, origin } from '../config/env'
 import type { ListedCode } from '../db/codes'
 import type { User } from '../db/users'
 import type { Saved } from '../services/saved'
+import { DesignFields } from './design'
 import { Icon } from './icons'
 import { Layout, page } from './layout'
 import { PrintDialog } from './print-dialog'
@@ -40,7 +41,7 @@ export function codesPage(env: Env, user: User, codes: (ListedCode & { week: num
             const shortUrl = `${origin(env.SHORT_HOST)}/${code.id}`
             const name = code.name || 'Untitled code'
             return (
-              <li data-path={`/api/codes/${code.id}`} data-text={shortUrl} data-url={code.url} data-name={code.name}>
+              <li data-path={`/api/codes/${code.id}`} data-design={`/api/designs/${code.id}`} data-designed={!!code.designed || undefined} data-text={shortUrl} data-url={code.url} data-name={code.name}>
                 <img alt={`QR code for ${name}`} width="132" height="132" />
                 <div>
                   <h2>{name}</h2>
@@ -53,6 +54,7 @@ export function codesPage(env: Env, user: User, codes: (ListedCode & { week: num
                     <a class="button quiet" data-png download={`${code.id}.png`}><Icon name="download" />PNG</a>
                     <a class="button quiet" data-svg download={`${code.id}.svg`}><Icon name="download" />SVG</a>
                     <button class="quiet" data-print>Print</button>
+                    <button class="quiet" data-restyle>Design</button>
                     <button class="link bad" data-delete>Delete</button>
                   </div>
                 </div>
@@ -70,10 +72,10 @@ export function codesPage(env: Env, user: User, codes: (ListedCode & { week: num
             <h2>Fixed codes</h2>
             <p class="soft">These cannot be edited or counted. They work without us.</p>
             <ul class="codes">
-              {saved.map(({ id, created_at, content }) => {
+              {saved.map(({ id, created_at, designed, content }) => {
                 const title = content ? content.title || `${KIND[content.kind]} code` : 'This saved code cannot be opened'
                 return (
-                  <li data-path={`/api/saved/${id}`} data-text={content?.text} data-fixed>
+                  <li data-path={`/api/saved/${id}`} data-design={`/api/designs/${id}`} data-designed={!!designed || undefined} data-text={content?.text} data-fixed>
                     {content ? <img alt={`QR code for ${title}`} width="132" height="132" /> : <div></div>}
                     <div>
                       <h3>{title}</h3>
@@ -82,6 +84,7 @@ export function codesPage(env: Env, user: User, codes: (ListedCode & { week: num
                         {content && <a class="button quiet" data-png download={`${content.kind}-qr-code.png`}><Icon name="download" />PNG</a>}
                         {content && <a class="button quiet" data-svg download={`${content.kind}-qr-code.svg`}><Icon name="download" />SVG</a>}
                         {content && <button class="quiet" data-print>Print</button>}
+                        {content && <button class="quiet" data-restyle>Design</button>}
                         <button class="link bad" data-delete>Delete</button>
                       </div>
                     </div>
@@ -101,6 +104,19 @@ export function codesPage(env: Env, user: User, codes: (ListedCode & { week: num
           <input id="name" name="name" type="text" maxlength={80} />
           <p class="error" role="alert"></p>
           <div class="row"><button type="submit">Save</button><button type="button" class="quiet" data-close>Cancel</button></div>
+        </form>
+      </dialog>
+      <dialog id="design" aria-labelledby="design-title">
+        <form novalidate>
+          <h2 id="design-title">Design</h2>
+          <p class="soft">Printed copies keep their old look. They still work.</p>
+          <div class="result">
+            <img id="design-qr" alt="Your code with this design" width="1024" height="1024" />
+            <DesignFields />
+            <p id="scan-test" role="status"></p>
+          </div>
+          <p class="error" role="alert"></p>
+          <div class="row"><button type="submit">Save design</button><button type="button" class="quiet" data-close>Cancel</button></div>
         </form>
       </dialog>
       <PrintDialog />

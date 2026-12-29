@@ -32,9 +32,9 @@ export function printer() {
     addEventListener('pointerdown', () => sheet.remove(), { once: true })
   })
 
-  return (link: HTMLAnchorElement, height = 1) => {
+  return (link: HTMLAnchorElement, { naturalWidth, naturalHeight }: HTMLImageElement) => {
     picture = link.href
-    tall = height
+    tall = naturalHeight / naturalWidth || 1
     fillPage()
     dialog.showModal()
   }

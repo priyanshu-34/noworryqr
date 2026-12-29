@@ -230,3 +230,84 @@ test('signed in, a fixed code is saved in My codes, and a failed save still give
   await page.getByRole('button', { name: 'Delete code' }).click()
   await expect(page.getByText('You have no codes yet.')).toBeVisible()
 })
+
+/** Random dots, which make the largest possible file. */
+function photo() {
+  const png = new PNG({ width: 300, height: 200 })
+  for (let i = 0; i < png.data.length; i++) png.data[i] = i % 4 === 3 ? 255 : Math.floor(Math.random() * 256)
+  return { name: 'photo.png', mimeType: 'image/png', buffer: PNG.sync.write(png) }
+}
+async function emptyAccount(page: Page) {
+  await page.goto('/login?next=/codes')
+  await expect(page.getByRole('heading', { name: 'My codes' })).toBeVisible()
+  await page.evaluate(async () => {
+    for (const item of document.querySelectorAll<HTMLElement>('.codes > li')) await fetch(item.dataset.path!, { method: 'DELETE' })
+  })
+}
+async function downloadFrom(page: Page, name: string) {
+  const [file] = await Promise.all([page.waitForEvent('download'), page.getByRole('link', { name, exact: true }).click()])
+  return readFileSync(await file.path())
+}
+
+test('signed in, the design is saved with the code and can be changed in My codes', async ({ page }) => {
+  await emptyAccount(page)
+  await page.goto('/')
+  await pick(page, 'WiFi')
+  await page.getByLabel('WiFi name').fill('Cafe')
+  await page.getByLabel('This network has no password').check()
+  await submit(page)
+  await expect(page.locator('#after')).toContainText('Saved in My codes.')
+  await page.getByRole('button', { name: 'Green' }).click()
+  await page.getByLabel('Add logo').setInputFiles(photo())
+  await page.getByLabel('Frame text').fill('Join us')
+  const note = page.locator('#design-message')
+  await expect(note).toHaveText('Design saved in My codes.')
+
+  // Leaving at once still saves the last change.
+  await page.getByLabel('Frame text').fill('Free WiFi')
+  await page.goto('/codes')
+  await page.waitForTimeout(500)
+  await page.reload()
+  const picture = page.locator('.codes img')
+  await expect(picture).toHaveAttribute('src', /^data/)
+  const png = await downloadFrom(page, 'PNG')
+  expect(PNG.sync.read(png).height).toBe(1270)
+  expect(decode(png)).toBe('WIFI:T:nopass;S:Cafe;;')
+  const svg = (await downloadFrom(page, 'SVG')).toString()
+  expect(svg).toContain('#0a6b4b')
+  expect(svg.match(/data:image\/\w+/g)).toEqual(['data:image/png', 'data:image/png'])
+
+  await page.getByRole('button', { name: 'Design' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Design' })
+  await expect(dialog.getByLabel('Frame text')).toHaveValue('Free WiFi')
+  await expect(dialog.getByRole('button', { name: 'Green' })).toHaveAttribute('aria-pressed', 'true')
+  await expect(dialog.locator('#scan-test')).not.toBeEmpty()
+  await page.screenshot({ path: 'test-results/design-dialog.png' })
+  await dialog.getByRole('button', { name: 'Remove logo' }).click()
+  await dialog.getByRole('button', { name: 'Remove frame' }).click()
+  await dialog.getByRole('button', { name: 'Black' }).click()
+  await dialog.getByRole('button', { name: 'Save design' }).click()
+  await expect(dialog).toBeHidden()
+  await expect(picture).toHaveAttribute('src', /^data/)
+  await expect(page.locator('[data-designed]')).toHaveCount(0)
+  expect(PNG.sync.read(await downloadFrom(page, 'PNG')).height).toBe(1024)
+})
+
+test('the design of a code made without login moves into the account', async ({ page }) => {
+  await emptyAccount(page)
+  await page.context().clearCookies()
+  await page.goto('/')
+  await page.getByRole('textbox', { name: 'Your link' }).fill('shop.com/first')
+  await submit(page)
+  await expect(page.locator('#ready')).toBeVisible({ timeout: 20_000 })
+  await page.getByRole('button', { name: 'Menu', exact: true }).click()
+  await expect(page.locator('#design-message')).toContainText('Sign in to keep this design')
+  await page.reload()
+  await expect(page.getByLabel('Frame text')).toHaveValue('Menu')
+  await expect(page.locator('#qr')).toHaveAttribute('alt', /says Menu$/)
+
+  await page.goto('/login?next=/codes')
+  await expect(page.locator('[data-designed] img')).toHaveAttribute('src', /^data/)
+  expect(PNG.sync.read(await downloadFrom(page, 'PNG')).height).toBe(1270)
+  expect(await page.evaluate(() => Object.keys(localStorage))).toEqual([])
+})

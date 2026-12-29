@@ -1,5 +1,6 @@
 import { type Env, limit } from '../config/env'
 import type { User } from '../db/users'
+import { DesignFields } from './design'
 import { Icon } from './icons'
 import { Layout, page } from './layout'
 import { PrintDialog } from './print-dialog'
@@ -61,40 +62,6 @@ function LocalFields({ signedIn }: { signedIn: boolean }) {
   )
 }
 
-const COLOURS = [['Black', '#000000'], ['Green', '#0a6b4b'], ['Blue', '#1d4e9e'], ['Red', '#a3262e'], ['Purple', '#5b3a9b']]
-const FRAME_WORDS = ['Scan me', 'Menu', 'Free WiFi']
-
-function Design() {
-  return (
-    <div>
-      <fieldset>
-        <legend>Colour</legend>
-        <div class="swatches">
-          {COLOURS.map(([name, dark]) => <button type="button" data-dark={dark} aria-label={name} aria-pressed="false"></button>)}
-        </div>
-      </fieldset>
-      <div class="row">
-        <label class="button quiet upload"><Icon name="plus" /> Add logo<input id="logo" type="file" accept="image/png,image/jpeg,image/webp" /></label>
-        <button type="button" class="link" id="remove-logo" hidden>Remove logo</button>
-      </div>
-      <label for="frame">Frame text <span class="soft">(optional)</span></label>
-      <input id="frame" type="text" maxlength={24} autocomplete="off" placeholder="Scan me" aria-describedby="design-message" />
-      <div class="words">
-        {FRAME_WORDS.map((words) => <button type="button" class="quiet" data-words={words}>{words}</button>)}
-        <button type="button" class="link" id="remove-frame" hidden>Remove frame</button>
-      </div>
-      <details>
-        <summary>More colours</summary>
-        <div class="pair">
-          <div><label for="dark">Code colour</label><input id="dark" type="color" value="#000000" /></div>
-          <div><label for="light">Background</label><input id="light" type="color" value="#ffffff" /></div>
-        </div>
-      </details>
-      <p id="design-message" role="status"></p>
-    </div>
-  )
-}
-
 export function homePage(env: Env, user: User | null) {
   const max = limit(env, 'MAX_CODES')
   return page(
@@ -142,7 +109,7 @@ export function homePage(env: Env, user: User | null) {
           <img id="sample" src="/sample.svg" alt="" width="1024" height="1024" />
           <img id="qr" alt="" width="1024" height="1024" hidden />
           <p id="holds" aria-live="polite">Your code appears here</p>
-          <Design />
+          <DesignFields />
           <div id="ready" hidden>
             <p id="scan-test" role="status"></p>
             <div class="row">
@@ -167,7 +134,6 @@ export function homePage(env: Env, user: User | null) {
         <h2>Coming soon</h2>
         <p class="soft">These are not ready yet. We are planning to add them next.</p>
         <ul class="soon">
-          <li><h3>Saved designs</h3><p>Keep the colours and logo with each code in your account.</p></li>
           <li><h3>More types of code</h3><p>Email, phone, plain text, UPI payment and map location.</p></li>
           <li><h3>Many codes at once</h3><p>Upload a spreadsheet and get one code for each table or product.</p></li>
           <li><h3>More languages</h3><p>Use the site in Hindi and other languages.</p></li>

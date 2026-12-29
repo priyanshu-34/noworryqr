@@ -1,22 +1,37 @@
 import QRCode from 'qrcode'
+import { type Design, MAX_LOGO, PLAIN } from '../lib/design'
 
-export type Design = { dark: string; light: string; logo?: string; frame?: string }
-
-const PLAIN: Design = { dark: '#000000', light: '#ffffff' }
 const MARGIN = 4
 const WIDTH = 1024
 const LOGO = 256
 // The frame's sides and its text band, as parts of the code's width.
 const [SIDE, BAND] = [0.04, 0.2]
 
-/** Turns a picture into a small square PNG, so the user's file itself is never put in the code. */
+/** Turns a picture into a small square one that can be saved, so the user's file itself is never put in the code. */
 export async function readLogo(file: File): Promise<string> {
   const picture = await createImageBitmap(file)
   const canvas = document.createElement('canvas')
   canvas.width = canvas.height = LOGO
   const scale = LOGO / Math.max(picture.width, picture.height)
   const [width, height] = [picture.width * scale, picture.height * scale]
-  canvas.getContext('2d')!.drawImage(picture, (LOGO - width) / 2, (LOGO - height) / 2, width, height)
+  const context = canvas.getContext('2d')!
+  context.drawImage(picture, (LOGO - width) / 2, (LOGO - height) / 2, width, height)
+  // PNG is exact, but a photo is too large for it. Safari cannot make WebP and answers with a PNG.
+  for (const logo of [canvas.toDataURL(), canvas.toDataURL('image/webp', 0.85)]) if (logo.length <= MAX_LOGO) return logo
+  // JPEG has no see-through parts.
+  context.globalCompositeOperation = 'destination-over'
+  context.fillStyle = '#fff'
+  context.fillRect(0, 0, LOGO, LOGO)
+  const good = canvas.toDataURL('image/jpeg', 0.85)
+  return good.length <= MAX_LOGO ? good : canvas.toDataURL('image/jpeg', 0.4)
+}
+
+/** Print programs do not all read WebP, so an SVG gets a PNG. */
+function asPng(picture: HTMLImageElement) {
+  const canvas = document.createElement('canvas')
+  canvas.width = picture.naturalWidth
+  canvas.height = picture.naturalHeight
+  canvas.getContext('2d')!.drawImage(picture, 0, 0)
   return canvas.toDataURL()
 }
 
@@ -90,7 +105,7 @@ async function render(text: string, design: Design) {
     // Older print programs only understand xlink:href.
     svg = svg.replace('</svg>',
       `<rect x="${start}" y="${start}" width="${box}" height="${box}" fill="${light}"/>` +
-      `<image xmlns:xlink="http://www.w3.org/1999/xlink" x="${inner}" y="${inner}" width="${size}" height="${size}" xlink:href="${logo}"/></svg>`)
+      `<image xmlns:xlink="http://www.w3.org/1999/xlink" x="${inner}" y="${inner}" width="${size}" height="${size}" xlink:href="${logo.startsWith('data:image/png') ? logo : asPng(picture)}"/></svg>`)
   }
   if (frame) ({ canvas, svg } = await addFrame(canvas, svg, design, frame))
   return { png: canvas.toDataURL(), svg }
@@ -98,8 +113,10 @@ async function render(text: string, design: Design) {
 
 const latest = new WeakMap<HTMLImageElement, number>()
 
+type Links = { png: HTMLAnchorElement; svg: HTMLAnchorElement }
+
 /** Shows the code and fills both download links. Only the newest call for an image counts. */
-export async function draw(text: string, img: HTMLImageElement, png: HTMLAnchorElement, svg: HTMLAnchorElement, design = PLAIN) {
+export async function draw(text: string, img: HTMLImageElement, design = PLAIN, links?: Links) {
   const turn = (latest.get(img) ?? 0) + 1
   latest.set(img, turn)
   const result = await render(text, design).catch((error: Error) => {
@@ -107,7 +124,10 @@ export async function draw(text: string, img: HTMLImageElement, png: HTMLAnchorE
     throw new Error(design.logo ? 'too_big_logo' : 'too_big')
   })
   if (latest.get(img) !== turn) return
+  img.src = result.png
+  if (!links) return
+  const { png, svg } = links
   if (svg.href.startsWith('blob:')) URL.revokeObjectURL(svg.href)
-  img.src = png.href = result.png
+  png.href = result.png
   svg.href = URL.createObjectURL(new Blob([result.svg], { type: 'image/svg+xml' }))
 }

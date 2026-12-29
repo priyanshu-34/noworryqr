@@ -19,7 +19,7 @@ One Cloudflare Worker serves two domains, and one D1 (SQLite) database stores ev
 
 **Fixed codes.** The browser draws them. Without login, WiFi passwords and contacts never reach the server. With login, `POST /api/saved` keeps each new one in the account, encrypted with `CONTENT_KEY`. They do not count towards the 3 editable codes.
 
-**Designs.** Colours, logos and frame text never leave the browser, so My codes shows plain codes. Frame text is drawn as a picture in the SVG, so it looks the same in every print program and language.
+**Designs.** The browser draws colours, logos and frame text. For signed-in users, `PUT /api/designs/<code ID>` keeps them, encrypted with `CONTENT_KEY`, in a table of their own, so a scan never reads them. The home page saves a moment after the last change. My codes loads each design when its code is near the screen, and can change it. Without login, the design of the first editable code waits in the browser and moves to the account at sign in. A logo is made small enough for one request: PNG, then WebP, then JPEG. Frame text is drawn as a picture in the SVG, so it looks the same in every print program and language.
 
 **Scan test and checker.** The browser reads codes with `jsQR`, in its own file `public/reader.js`, which loads only when needed. The scan test reads each new code twice: clearly, then small and blurred. The checker at `/will-this-qr-code-die` reads a photo and looks only at the text. It never opens the link, and nothing is sent to us. To add a known link company, edit the list in `src/lib/links.ts`, which also blocks that company for editable codes.
 
@@ -78,6 +78,7 @@ A route may use services, `db` and views. Services may use `db` and `lib`. `db` 
 - `users`: Google account number and email
 - `codes`: short ID, owner, link, status (`active`, `blocked`, `deleted`)
 - `saved_codes`: fixed codes of signed-in users, encrypted
+- `designs`: the look of an editable or saved code, encrypted. No row means plain black and white
 - `daily_scans`: one row per code per day, not one per scan
 - `reports`: what people reported, kept for 90 days
 - `limits`: counters that expire within two days, with hashed IP addresses
@@ -97,7 +98,7 @@ A route may use services, `db` and views. Services may use `db` and `lib`. `db` 
 ## Security
 
 - Sessions are signed with HMAC-SHA256 and expire after 7 days. One stolen session cannot be ended early. Changing `SESSION_KEY` ends all of them.
-- Saved fixed codes are encrypted with AES-GCM. This protects a leaked database or backup. It does not hide them from whoever runs the server.
+- Saved fixed codes and designs are encrypted with AES-GCM. This protects a leaked database or backup. It does not hide them from whoever runs the server.
 - Requests that change data must have our own `Origin`.
 - Pages allow no inline script, and all user text is escaped.
 - Fake services and Turnstile test keys are refused unless `APP_HOST` is localhost.

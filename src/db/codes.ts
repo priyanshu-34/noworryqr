@@ -1,5 +1,6 @@
 import { newId } from '../lib/crypto'
 import { now } from '../lib/time'
+import { removeDesign } from './designs'
 
 export type Code = {
   id: string
@@ -51,12 +52,14 @@ export async function claimCode(db: D1Database, id: string, claimHash: string, u
 
 // Every query below includes the owner.
 
-export type ListedCode = Code & { scans: number }
+/** "designed" is 1 when the code has its own look. */
+export type ListedCode = Code & { scans: number; designed: number }
 
 export async function listCodes(db: D1Database, userId: string): Promise<ListedCode[]> {
   const { results } = await db
     .prepare(
-      `SELECT c.*, COALESCE((SELECT SUM(count) FROM daily_scans WHERE code_id = c.id), 0) AS scans
+      `SELECT c.*, COALESCE((SELECT SUM(count) FROM daily_scans WHERE code_id = c.id), 0) AS scans,
+         EXISTS (SELECT 1 FROM designs WHERE code_id = c.id) AS designed
        FROM codes c WHERE c.user_id = ? AND c.status != 'deleted' ORDER BY c.owned_at, c.id`,
     )
     .bind(userId)
@@ -95,11 +98,14 @@ export async function updateCode(
 
 /** The empty row stays, so the ID is never given to anyone else. */
 export async function deleteCode(db: D1Database, id: string, userId: string): Promise<boolean> {
-  const { meta } = await db
-    .prepare("UPDATE codes SET status = 'deleted', url = '', name = '', user_id = NULL, updated_at = ? WHERE id = ? AND user_id = ? AND status != 'deleted'")
-    .bind(now(), id, userId)
-    .run()
-  return meta.changes > 0
+  // The design goes first, while the code still has its owner.
+  const [, code] = await db.batch([
+    removeDesign(db, id, userId),
+    db
+      .prepare("UPDATE codes SET status = 'deleted', url = '', name = '', user_id = NULL, updated_at = ? WHERE id = ? AND user_id = ? AND status != 'deleted'")
+      .bind(now(), id, userId),
+  ])
+  return code!.meta.changes > 0
 }
 
 // Safety checks

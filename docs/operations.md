@@ -19,7 +19,7 @@ Codes made there stop working when the test version is removed, so never print t
 
 | Name | Value |
 |---|---|
-| `SESSION_KEY`, `IP_HASH_KEY`, `CONTENT_KEY` | Three different values from `openssl rand -hex 32`. Keep a private copy of `CONTENT_KEY`, because saved fixed codes cannot be read without it. Never store it with the database backup. |
+| `SESSION_KEY`, `IP_HASH_KEY`, `CONTENT_KEY` | Three different values from `openssl rand -hex 32`. Keep a private copy of `CONTENT_KEY`, because saved fixed codes and designs cannot be read without it. Never store it with the database backup. |
 | `GOOGLE_CLIENT_SECRET`, `TURNSTILE_SECRET` | From steps 3 and 4 |
 | `ALERT_WEBHOOK` | Where alerts go: a Slack or Discord webhook, or a free [ntfy](https://ntfy.sh) topic such as `https://ntfy.sh/<long random name>?tpl=yes&m={{.text}}`. Anyone who knows a topic name can read it, so keep it private. |
 | `ANON_CODES_PER_DAY` | Codes without login, per IP address |
@@ -63,10 +63,10 @@ npx wrangler d1 execute DB --env production --remote --command "UPDATE codes SET
 
 ## Delete an account
 
-Check that the request came from the account's email address. This turns off the user's codes, removes their links and saved codes, and deletes the user.
+Check that the request came from the account's email address. This turns off the user's codes, removes their links, saved codes and designs, and deletes the user.
 
 ```bash
-npx wrangler d1 execute DB --env production --remote --command "UPDATE codes SET status = 'deleted', url = '', name = '', user_id = NULL WHERE user_id = (SELECT id FROM users WHERE email = 'person@example.com'); DELETE FROM saved_codes WHERE user_id = (SELECT id FROM users WHERE email = 'person@example.com'); DELETE FROM users WHERE email = 'person@example.com'"
+npx wrangler d1 execute DB --env production --remote --command "DELETE FROM designs WHERE code_id IN (SELECT id FROM codes WHERE user_id = (SELECT id FROM users WHERE email = 'person@example.com') UNION SELECT id FROM saved_codes WHERE user_id = (SELECT id FROM users WHERE email = 'person@example.com')); UPDATE codes SET status = 'deleted', url = '', name = '', user_id = NULL WHERE user_id = (SELECT id FROM users WHERE email = 'person@example.com'); DELETE FROM saved_codes WHERE user_id = (SELECT id FROM users WHERE email = 'person@example.com'); DELETE FROM users WHERE email = 'person@example.com'"
 ```
 
 ## Back up every week
@@ -81,4 +81,4 @@ Move the file to private, encrypted storage outside GitHub and Cloudflare. It co
 
 ## If a secret leaks
 
-Replace it at its source first, then run `npx wrangler secret put <NAME> --env production`. Removing the commit is not enough. A new `SESSION_KEY` signs everyone out, which is safe. A new `CONTENT_KEY` makes every saved fixed code unreadable, though printed ones keep working.
+Replace it at its source first, then run `npx wrangler secret put <NAME> --env production`. Removing the commit is not enough. A new `SESSION_KEY` signs everyone out, which is safe. A new `CONTENT_KEY` makes every saved fixed code and design unreadable, though printed ones keep working.

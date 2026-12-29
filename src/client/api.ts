@@ -25,9 +25,11 @@ const ERRORS: Record<string, string> = {
 }
 export const errorText = (code: string) => ERRORS[code] ?? 'Something went wrong. Please try again.'
 
-export async function api(method: string, path: string, body?: unknown): Promise<any> {
+/** "keepalive" lets a request finish after the page is closed. */
+export async function api(method: string, path: string, body?: unknown, keepalive = false): Promise<any> {
   const res = await fetch(path, {
     method,
+    keepalive,
     ...(body ? { headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) } : {}),
   }).catch(() => null)
   const data: any = await res?.json().catch(() => null)

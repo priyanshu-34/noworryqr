@@ -25,6 +25,7 @@ describe('rate limits', () => {
     ['GET', '/login', 'WRITE'], ['GET', '/auth/callback', 'WRITE'], ['POST', '/logout', 'WRITE'], ['POST', '/report', 'WRITE'],
     ['POST', '/api/codes', 'WRITE'], ['PATCH', '/api/codes/mine001', 'WRITE'], ['DELETE', '/api/codes/mine001', 'WRITE'],
     ['POST', '/api/saved', 'WRITE'], ['DELETE', '/api/saved/x', 'WRITE'],
+    ['GET', '/api/designs/x', 'READ'], ['PUT', '/api/designs/x', 'WRITE'], ['DELETE', '/api/designs/x', 'WRITE'],
   ])('%s %s stops before any work', async (method, path, name) => {
     const res = await send(method, path, undefined, {}, full)
     expect(res.status).toBe(429)

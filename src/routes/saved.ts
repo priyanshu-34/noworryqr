@@ -23,8 +23,8 @@ saved.post('/', async (c) => {
   const kind = KINDS.find((k) => k === input)
   if (!kind || typeof text !== 'string' || text.length > MAX_TEXT || !STARTS[kind].test(text)) return c.json({ error: 'invalid' }, 422)
   if (await hitLimit(c.env.DB, `save:${user.id}`, limit(c.env, 'CREATES_PER_HOUR'), HOUR)) return c.json({ error: 'too_many' }, 429)
-  const result = await saveCode(c.env, user.id, { kind, text, title: cleanName(title) })
-  return result === 'full' ? c.json({ error: 'saved_full' }, 409) : c.json({ ok: true }, 201)
+  const id = await saveCode(c.env, user.id, { kind, text, title: cleanName(title) })
+  return id ? c.json({ id }, 201) : c.json({ error: 'saved_full' }, 409)
 })
 
 saved.delete('/:id', async (c) => {

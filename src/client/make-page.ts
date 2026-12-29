@@ -1,20 +1,15 @@
+import { isPlain } from '../lib/design'
 import { normalizeLink, parseLink } from '../lib/links'
-import { contact, scansWell, whatsapp, wifi } from '../lib/payloads'
+import { contact, whatsapp, wifi } from '../lib/payloads'
 import { api, errorText } from './api'
+import { colourWarning, designFields, designSaver, scanTester } from './design'
 import { $ } from './dom'
 import { printer } from './print'
-import { draw, readLogo } from './qr'
-import { testScan } from './scan'
+import { draw } from './qr'
 import { getToken, resetCheck, startCheck } from './turnstile'
 
-/** Without "after", the page offers to sign in and keep the code. "save" is set on fixed codes. */
-type Shown = { text: string; label: string; after?: string; save?: { kind: string; title: string } }
-
-const SCAN_TEST = {
-  good: 'Scan test passed. Still try one print with your phone.',
-  hard: 'Scan test: this code may be hard to read from far away. Print it larger, or use less text, stronger colours, or no logo or frame.',
-  fails: 'Scan test failed. Phones may not read this code. Use a dark code on a light background, or remove the logo.',
-}
+/** Without "after", the page offers to sign in and keep the code. "save" is set on fixed codes, and "design" on codes in the account. */
+type Shown = { text: string; label: string; after?: string; design?: string; save?: { kind: string; title: string } }
 
 class FieldError extends Error {
   constructor(reason: string, readonly field: string) {
@@ -58,48 +53,53 @@ export function makePage(form: HTMLFormElement) {
   const chosen = (group: string) => (form.elements.namedItem(group) as RadioNodeList).value
   const editable = () => chosen('kind') === 'link' && chosen('type') === 'editable'
 
-  const frame = () => value('frame').trim()
+  const picture = $<HTMLImageElement>('#qr')
+  const testScan = scanTester(picture)
+  const fields = designFields(() => redesign())
+  const saveDesign = designSaver((note) => {
+    $('#design-message').textContent = `${colourWarning(fields.read())} ${note}`.trim()
+  })
 
   let shown: Shown | undefined
-  let logo: string | undefined
-  let testTimer: ReturnType<typeof setTimeout> | undefined
 
   async function show(next: Shown) {
-    const words = frame()
-    await draw(next.text, $('#qr'), $('#png'), $('#svg'), { dark: value('dark'), light: value('light'), logo, frame: words })
+    const design = fields.read()
+    await draw(next.text, picture, design, { png: $('#png'), svg: $('#svg') })
     shown = next
-    $<HTMLImageElement>('#qr').alt = `QR code that holds ${next.label}${words && `, in a frame that says ${words}`}`
+    picture.alt = `QR code that holds ${next.label}${design.frame ? `, in a frame that says ${design.frame}` : ''}`
     $('#holds').textContent = `This code holds ${next.label}`
     $('#after').textContent = next.after ?? ''
     $('#claim').hidden = !!next.after
     $('#sample').hidden = true
-    $('#qr').hidden = false
+    picture.hidden = false
     $('#ready').hidden = false
-    clearTimeout(testTimer)
-    $('#scan-test').textContent = ''
-    // Waits until someone stops dragging a colour.
-    testTimer = setTimeout(() => void test(next).catch(() => {}), 300)
+    testScan(next.text, design)
   }
 
-  async function test({ text }: Shown) {
-    const src = $<HTMLImageElement>('#qr').src
-    let result = await testScan($('#qr'), text)
-    // Our reader is better with weak colours than many phones are.
-    if (result === 'good' && !scansWell(value('dark'), value('light'))) result = 'hard'
-    if ($<HTMLImageElement>('#qr').src !== src) return
-    $('#scan-test').textContent = SCAN_TEST[result]
-    $('#scan-test').dataset.result = result
+  /** Keeps the design with the code on screen: in the account, or in this browser until someone signs in. */
+  function keepDesign() {
+    if (shown?.design) saveDesign(shown.design, fields.read())
+    else if (shown && !shown.after) localStorage.setItem('lastDesign', JSON.stringify(fields.read()))
+  }
+
+  function designNote() {
+    const design = fields.read()
+    const warning = colourWarning(design)
+    if (warning || signedIn || isPlain(design)) return warning
+    return shown && !shown.after
+      ? 'Sign in to keep this design with your code, or download the code before you leave.'
+      : 'We do not save colours, logos or frames, so download your code before you leave.'
   }
   const openPrint = printer()
-  $('#print-code').addEventListener('click', () => {
-    const { naturalWidth, naturalHeight } = $<HTMLImageElement>('#qr')
-    openPrint($('#svg'), naturalHeight / naturalWidth || 1)
-  })
+  $('#print-code').addEventListener('click', () => openPrint($('#svg'), picture))
 
   /** The code on screen stays usable when saving fails. */
   async function save(code: Shown) {
     const note = await api('POST', '/api/saved', { ...code.save, text: code.text })
-      .then(() => 'Saved in My codes.', (error: Error) => `This code works, but it was not saved in My codes. ${errorText(error.message)}`)
+      .then(({ id }) => {
+        code.design = `/api/designs/${id}`
+        return 'Saved in My codes.'
+      }, (error: Error) => `This code works, but it was not saved in My codes. ${errorText(error.message)}`)
     code.after += ` ${note}`
     if (shown === code) $('#after').textContent = code.after!
   }
@@ -111,9 +111,12 @@ export function makePage(form: HTMLFormElement) {
     button.textContent = 'Creating…'
     const botToken = await getToken(form)
     const code = await api('POST', '/api/codes', { url: link.url, name: name.value, botToken }).finally(resetCheck)
-    if (!code.owned) localStorage.setItem('lastCode', code.shortUrl)
+    if (!code.owned) {
+      localStorage.setItem('lastCode', code.shortUrl)
+      localStorage.removeItem('lastDesign')
+    }
     const after = code.owned ? 'Saved in My codes. You can change its link there at any time.' : undefined
-    return { text: code.shortUrl, label: code.shortUrl, after }
+    return { text: code.shortUrl, label: code.shortUrl, after, ...(code.owned && { design: `/api/designs/${code.id}` }) }
   }
 
   function updateFields() {
@@ -138,6 +141,9 @@ export function makePage(form: HTMLFormElement) {
       await show(made)
       if (innerWidth <= 860) $('#result').scrollIntoView({ block: 'start' })
       if (signedIn && made.save) await save(made)
+      // A plain design here must not remove one that the same code already has.
+      if (!isPlain(fields.read())) keepDesign()
+      $('#design-message').textContent = designNote()
     } catch (error) {
       const code = (error as Error).message
       if (code === 'login_required') {
@@ -157,59 +163,17 @@ export function makePage(form: HTMLFormElement) {
     }
   })
 
-  const swatches = document.querySelectorAll<HTMLElement>('[data-dark]')
   // The design changes the code on screen. It never makes a new code.
   async function redesign() {
-    const design = $('#design-message')
-    const [dark, light] = [value('dark'), value('light')]
-    const plain = dark === '#000000' && light === '#ffffff' && !logo && !frame()
-    if (!scansWell(dark, light)) design.textContent = 'Some phones may not read these colours. Use a dark code on a light background.'
-    else design.textContent = plain ? '' : 'We do not save colours, logos or frames, so download your code before you leave.'
-    for (const swatch of swatches) swatch.setAttribute('aria-pressed', String(swatch.dataset.dark === dark))
-    $('#remove-logo').hidden = !logo
-    $('#remove-frame').hidden = !frame()
+    $('#design-message').textContent = designNote()
+    if (!shown) return
     try {
-      if (shown) await show(shown)
+      await show(shown)
+      keepDesign()
     } catch (error) {
-      design.textContent = errorText((error as Error).message)
+      $('#design-message').textContent = errorText((error as Error).message)
     }
   }
-  for (const id of ['dark', 'light', 'frame']) input(id).addEventListener('input', redesign)
-  for (const swatch of swatches) {
-    swatch.addEventListener('click', () => {
-      input('dark').value = swatch.dataset.dark!
-      void redesign()
-    })
-  }
-  for (const word of document.querySelectorAll<HTMLElement>('[data-words]')) {
-    word.addEventListener('click', () => {
-      input('frame').value = word.dataset.words!
-      void redesign()
-    })
-  }
-  $('#remove-frame').addEventListener('click', () => {
-    input('frame').value = ''
-    input('frame').focus()
-    void redesign()
-  })
-  input('logo').addEventListener('change', async () => {
-    const file = input('logo').files?.[0]
-    if (!file) return
-    try {
-      logo = await readLogo(file)
-    } catch {
-      input('logo').value = ''
-      $('#design-message').textContent = 'We could not read this picture. Use a PNG, JPG or WebP file.'
-      return
-    }
-    await redesign()
-  })
-  $('#remove-logo').addEventListener('click', () => {
-    logo = undefined
-    input('logo').value = ''
-    input('logo').focus()
-    void redesign()
-  })
 
   // Puts back the typed link after signing in.
   const draft = JSON.parse(sessionStorage.getItem('draft') ?? 'null')
@@ -219,9 +183,13 @@ export function makePage(form: HTMLFormElement) {
     sessionStorage.removeItem('draft')
   }
   updateFields()
-  void redesign()
+  $('#design-message').textContent = designNote()
 
   // Someone who left without downloading can still get their code.
   const last = localStorage.getItem('lastCode')
-  if (last && !signedIn) void show({ text: last, label: last })
+  if (last && !signedIn) {
+    const design = localStorage.getItem('lastDesign')
+    if (design) fields.set(JSON.parse(design))
+    void show({ text: last, label: last }).then(() => { $('#design-message').textContent = designNote() })
+  }
 }
