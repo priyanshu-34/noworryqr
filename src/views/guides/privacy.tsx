@@ -25,8 +25,8 @@ export const privacy = (env: Env) => (
     <p>Your browser also remembers your last code on this device, so you can download it again.</p>
     <h2>Other companies involved</h2>
     <ul>
-      <li><b>Cloudflare</b> hosts the site, so your requests and IP address pass through it. Its Turnstile check tells people from bots.</li>
-      <li><b>Google</b> handles sign in. Its Web Risk service receives the links of editable codes, to check that they are safe.</li>
+      <li><b>Cloudflare</b> hosts the site, so your requests and IP address pass through it. Its Turnstile check tells people from bots. We also ask it whether the website in an editable code is unsafe, and send only the website name.</li>
+      <li><b>Google</b> handles sign in.</li>
     </ul>
     <h2>Deleting your data</h2>
     <p>Deleting a code turns it off for good and removes its link and name. We keep its ID and scan counts, so the ID is never given to anyone else. To delete your account and links, email {env.CONTACT_EMAIL} from the address you signed in with.</p>

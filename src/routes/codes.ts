@@ -12,7 +12,7 @@ import { DAY, HOUR } from '../lib/time'
 import { hasClaim, setClaim } from '../services/claim'
 import { currentUser } from '../services/session'
 import { verifyBot } from '../services/turnstile'
-import { checkLink } from '../services/web-risk'
+import { checkLink } from '../services/link-check'
 
 /** The JSON API under /api/codes. */
 export const codes = new Hono<App>()

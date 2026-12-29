@@ -12,7 +12,7 @@ Codes made there stop working when the test version is removed, so never print t
 
 1. Add both domains to Cloudflare, and turn on **Always Use HTTPS** for each. Pick the short domain carefully. It is printed inside every code and can never change.
 2. Create the database with `npx wrangler d1 create qrneverdies`, and put its ID under `env.production` in `wrangler.jsonc`.
-3. In Google Cloud, create an OAuth web client with the redirect address `https://<main domain>/auth/callback`, enable the Web Risk API, and create an API key limited to Web Risk.
+3. In Google Cloud, create an OAuth web client with the redirect address `https://<main domain>/auth/callback`.
 4. Create a Turnstile widget for the main domain.
 5. Replace every `example.com` and empty value under `env.production`.
 6. Set each secret with `npx wrangler secret put <NAME> --env production`:
@@ -20,7 +20,7 @@ Codes made there stop working when the test version is removed, so never print t
 | Name | Value |
 |---|---|
 | `SESSION_KEY`, `IP_HASH_KEY` | Two different values from `openssl rand -hex 32` |
-| `GOOGLE_CLIENT_SECRET`, `WEB_RISK_KEY`, `TURNSTILE_SECRET` | From steps 3 and 4 |
+| `GOOGLE_CLIENT_SECRET`, `TURNSTILE_SECRET` | From steps 3 and 4 |
 | `ALERT_WEBHOOK` | A Slack or Discord webhook address |
 | `ANON_CODES_PER_DAY` | Codes without login, per IP address |
 | `CREATES_PER_HOUR`, `EDITS_PER_HOUR` | Per user |

@@ -11,7 +11,7 @@ One Cloudflare Worker serves two domains, and one D1 (SQLite) database stores ev
 
 **Scan.** `GET /Ab3xK9p` on the short domain finds the code by primary key and answers with a 302 that is never cached, so an edit works at once. The scan is counted after the answer is sent. If counting fails, the redirect still works.
 
-**Create.** Bot check, limit, link rules, Web Risk, then one insert. If Web Risk does not answer, nothing is saved. Without login, the browser gets a secret key in a cookie, and the database keeps only its hash. Signing in from that browser moves the code into the account.
+**Create.** Bot check, limit, link rules, link check, then one insert. If the link check does not answer, nothing is saved. Without login, the browser gets a secret key in a cookie, and the database keeps only its hash. Signing in from that browser moves the code into the account.
 
 **Edit.** The same link checks, then one update. Only the first 3 codes in an account can be edited. This closes a way around the limit: signing out, making a code and signing in again.
 

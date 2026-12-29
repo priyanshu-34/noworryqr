@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { runHourly } from '../../src/jobs/hourly'
-import { addCode, APP, call, codeRow, env, mockServices, services } from '../support/helpers'
+import { addCode, APP, call, codeRow, env, mockServices, SAFE, services, UNSAFE } from '../support/helpers'
 
 const NOW = new Date('2026-03-01T10:00:05.000Z')
 let requests: ReturnType<typeof mockServices>
@@ -12,7 +12,7 @@ describe('hourly job', () => {
   it('blocks a link that became unsafe', async () => {
     await addCode('goodone', { url: 'https://good.com/' })
     await addCode('badcode', { url: 'https://bad.com/' })
-    services.risk = (uri) => Response.json(uri.includes('bad') ? { threat: {} } : {})
+    services.risk = (uri) => uri.includes('bad') ? UNSAFE() : SAFE()
     await runHourly(env, NOW)
     expect((await codeRow('goodone')).status).toBe('active')
     expect((await codeRow('badcode')).status).toBe('blocked')
@@ -42,7 +42,7 @@ describe('hourly job', () => {
     await addCode('mycode1', { url: 'https://bad.com/' })
     services.risk = async () => {
       await env.DB.prepare("UPDATE codes SET url = 'https://good.com/'").run()
-      return Response.json({ threat: {} })
+      return UNSAFE()
     }
     await runHourly(env, NOW)
     expect((await codeRow('mycode1')).status).toBe('active')
@@ -91,11 +91,11 @@ describe('hourly job', () => {
     expect(alerts()).toHaveLength(1)
   })
 
-  it('tries unanswered links again, and moves past links that Google cannot read', async () => {
+  it('tries unanswered links again, and moves past links that cannot be checked', async () => {
     await addCode('goodone', { url: 'https://good.com/' })
     await addCode('timeout', { url: 'https://slow.com/' })
     await addCode('strange', { url: 'https://odd.com/' })
-    services.risk = (uri) => uri.includes('good') ? Response.json({}) : new Response('', { status: uri.includes('slow') ? 429 : 400 })
+    services.risk = (uri) => uri.includes('good') ? SAFE() : new Response('', { status: uri.includes('slow') ? 429 : 400 })
     await runHourly(env, NOW)
     expect(await checked()).toBe(2)
     expect((await codeRow('timeout')).checked_at).not.toBe(NOW.toISOString())
@@ -105,7 +105,7 @@ describe('hourly job', () => {
     for (let i = 0; i < 40; i++) await addCode(`code0${String(i).padStart(2, '0')}`)
     await env.DB.prepare("INSERT INTO reports (code_id, reason, created_at) VALUES ('code001','x','2026-03-01T09:10:00.000Z')").run()
     await env.DB.prepare("INSERT INTO daily_scans VALUES ('a','2026-03-01',10), ('a','2026-02-28',10)").run()
-    services.risk = () => Response.json({ threat: {} })
+    services.risk = () => UNSAFE()
     let queries = 0
     const DB = new Proxy(env.DB, { get: (db, key) => key === 'prepare' ? (sql: string) => (queries++, db.prepare(sql)) : Reflect.get(db, key) })
     await runHourly({ ...env, DB }, new Date('2026-03-01T00:00:04.000Z'))

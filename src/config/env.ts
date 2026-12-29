@@ -10,14 +10,13 @@ export type Env = {
   GOOGLE_CLIENT_ID: string
   GOOGLE_AUTH_URL: string
   GOOGLE_TOKEN_URL: string
-  WEB_RISK_URL: string
+  LINK_CHECK_URL: string
   TURNSTILE_URL: string
   TURNSTILE_SITEKEY: string
   /** Shown on every page of a test version, which also stays out of search. */
   TEST_NOTE?: string
   // Secrets and private limits
   GOOGLE_CLIENT_SECRET: string
-  WEB_RISK_KEY: string
   TURNSTILE_SECRET: string
   SESSION_KEY: string
   IP_HASH_KEY: string
@@ -54,7 +53,7 @@ export function secret(env: Env, name: keyof Env): string {
 const TRUSTED = {
   GOOGLE_AUTH_URL: 'https://accounts.google.com/',
   GOOGLE_TOKEN_URL: 'https://oauth2.googleapis.com/',
-  WEB_RISK_URL: 'https://webrisk.googleapis.com/',
+  LINK_CHECK_URL: 'https://security.cloudflare-dns.com/',
   TURNSTILE_URL: 'https://challenges.cloudflare.com/',
 }
 

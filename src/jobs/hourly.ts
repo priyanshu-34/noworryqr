@@ -4,7 +4,7 @@ import { clearLimit, deleteExpiredLimits, hitLimit } from '../db/limits'
 import { deleteOldReports, markAlerted, newReports } from '../db/reports'
 import { countScans } from '../db/scans'
 import { DAY } from '../lib/time'
-import { checkLink } from '../services/web-risk'
+import { checkLink } from '../services/link-check'
 
 const REPORT_DAYS = 90
 const daysBefore = (now: Date, days: number) => new Date(now.getTime() - days * DAY * 1000).toISOString()

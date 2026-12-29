@@ -24,10 +24,13 @@ export const send = (method: string, path: string, body?: Json, headers: Record<
     ...(body ? { body: JSON.stringify(body) } : {}),
   }, e)
 
-/** Fakes Google and Turnstile. Each service can be replaced by a test. */
+export const SAFE = () => Response.json({ Status: 0, Answer: [{ type: 1, data: '203.0.113.9' }] })
+export const UNSAFE = () => Response.json({ Status: 0, Answer: [{ type: 1, data: '0.0.0.0' }] })
+
+/** Fakes the outside services. Each service can be replaced by a test. */
 export const services = {
   bot: () => Response.json({ success: true, hostname: 'app.test' }),
-  risk: (_uri: string): Response | Promise<Response> => Response.json({}),
+  risk: (_name: string): Response | Promise<Response> => SAFE(),
   token: () => Response.json({}),
   alert: () => new Response('ok'),
 }
@@ -38,7 +41,7 @@ export function mockServices() {
   return vi.spyOn(globalThis, 'fetch').mockImplementation(async (input: any) => {
     const url = new URL(typeof input === 'string' ? input : (input.url ?? input))
     if (url.hostname === 'challenges.cloudflare.com') return services.bot()
-    if (url.hostname === 'webrisk.googleapis.com') return services.risk(url.searchParams.get('uri')!)
+    if (url.hostname === 'security.cloudflare-dns.com') return services.risk(url.searchParams.get('name')!)
     if (url.hostname === 'oauth2.googleapis.com') return services.token()
     if (url.hostname === 'alert.test') return services.alert()
     throw new Error(`Unexpected request to ${url}`)

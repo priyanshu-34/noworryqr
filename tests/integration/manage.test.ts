@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { sessionValue } from '../../src/services/session'
-import { addCode, addUser, APP, call, codeRow, env, mockServices, send, services, SHORT } from '../support/helpers'
+import { addCode, addUser, APP, call, codeRow, env, mockServices, send, services, SHORT, UNSAFE } from '../support/helpers'
 
 let mine: Record<string, string>
 beforeEach(async () => {
@@ -41,7 +41,7 @@ describe('managing codes', () => {
   })
 
   it('keeps the old link when the new one is unsafe or unchecked', async () => {
-    services.risk = () => Response.json({ threat: {} })
+    services.risk = () => UNSAFE()
     expect((await edit('mine001', { url: 'bad.com' })).status).toBe(422)
     services.risk = () => new Response('', { status: 500 })
     expect((await edit('mine001', { url: 'bad.com' })).status).toBe(503)

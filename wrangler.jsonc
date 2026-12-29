@@ -20,7 +20,7 @@
     "GOOGLE_CLIENT_ID": "local-client",
     "GOOGLE_AUTH_URL": "http://localhost:8788/auth",
     "GOOGLE_TOKEN_URL": "http://localhost:8788/token",
-    "WEB_RISK_URL": "http://localhost:8788/webrisk",
+    "LINK_CHECK_URL": "http://localhost:8788/dns-query",
     "TURNSTILE_URL": "http://localhost:8788/turnstile",
     "TURNSTILE_SITEKEY": "1x00000000000000000000AA"
   },
@@ -35,7 +35,7 @@
       "triggers": { "crons": [] },
       "vars": {
         "APP_NAME": "QR Never Dies",
-        "TEST_NOTE": "Test version. Please do not print codes made here. Editable codes are not ready yet.",
+        "TEST_NOTE": "Test version. Please do not print codes made here.",
         "APP_HOST": "app.qrneverdies.workers.dev",
         "SHORT_HOST": "s.qrneverdies.workers.dev",
         "CONTACT_EMAIL": "hello@example.com",
@@ -45,9 +45,9 @@
         "GOOGLE_CLIENT_ID": "469089196410-0b9ajgnoo5el0fveh3pin7sl7sl362h7.apps.googleusercontent.com",
         "GOOGLE_AUTH_URL": "https://accounts.google.com/o/oauth2/v2/auth",
         "GOOGLE_TOKEN_URL": "https://oauth2.googleapis.com/token",
-        "WEB_RISK_URL": "https://webrisk.googleapis.com/v1/uris:search",
+        "LINK_CHECK_URL": "https://security.cloudflare-dns.com/dns-query",
         "TURNSTILE_URL": "https://challenges.cloudflare.com/turnstile/v0/siteverify",
-        "TURNSTILE_SITEKEY": ""
+        "TURNSTILE_SITEKEY": "0x4AAAAAAHGvbCLLVtR0TwtG"
       },
       "d1_databases": [
         { "binding": "DB", "database_name": "qrneverdies-test", "database_id": "f2aca7e1-d623-4924-8f54-3707b514e04c", "migrations_dir": "migrations" }
@@ -59,7 +59,7 @@
       "triggers": { "crons": [] },
       "vars": {
         "APP_NAME": "QR Never Dies",
-        "TEST_NOTE": "Test version. Please do not print codes made here. Editable codes are not ready yet.",
+        "TEST_NOTE": "Test version. Please do not print codes made here.",
         "APP_HOST": "app.qrneverdies.workers.dev",
         "SHORT_HOST": "s.qrneverdies.workers.dev",
         "CONTACT_EMAIL": "hello@example.com",
@@ -69,7 +69,7 @@
         "GOOGLE_CLIENT_ID": "",
         "GOOGLE_AUTH_URL": "https://accounts.google.com/o/oauth2/v2/auth",
         "GOOGLE_TOKEN_URL": "https://oauth2.googleapis.com/token",
-        "WEB_RISK_URL": "https://webrisk.googleapis.com/v1/uris:search",
+        "LINK_CHECK_URL": "https://security.cloudflare-dns.com/dns-query",
         "TURNSTILE_URL": "https://challenges.cloudflare.com/turnstile/v0/siteverify",
         "TURNSTILE_SITEKEY": ""
       },
@@ -94,7 +94,7 @@
         "GOOGLE_CLIENT_ID": "",
         "GOOGLE_AUTH_URL": "https://accounts.google.com/o/oauth2/v2/auth",
         "GOOGLE_TOKEN_URL": "https://oauth2.googleapis.com/token",
-        "WEB_RISK_URL": "https://webrisk.googleapis.com/v1/uris:search",
+        "LINK_CHECK_URL": "https://security.cloudflare-dns.com/dns-query",
         "TURNSTILE_URL": "https://challenges.cloudflare.com/turnstile/v0/siteverify",
         "TURNSTILE_SITEKEY": ""
       },

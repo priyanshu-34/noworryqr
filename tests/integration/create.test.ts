@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { sessionValue } from '../../src/services/session'
 import { sha256 } from '../../src/lib/crypto'
-import { addCode, addUser, codeRow, env, mockServices, send, services } from '../support/helpers'
+import { addCode, addUser, codeRow, env, mockServices, send, SAFE, services, UNSAFE } from '../support/helpers'
 
 beforeEach(() => void mockServices())
 
@@ -53,7 +53,7 @@ describe('creating without login', () => {
   })
 
   it('refuses unsafe links, and saves nothing when the check fails', async () => {
-    services.risk = () => Response.json({ threat: {} })
+    services.risk = () => UNSAFE()
     expect((await create()).status).toBe(422)
     services.risk = () => new Response('', { status: 500 })
     expect((await create()).status).toBe(503)
@@ -63,7 +63,7 @@ describe('creating without login', () => {
   it('gives the use back when the link check is down', async () => {
     services.risk = () => new Response('', { status: 500 })
     for (let i = 0; i < 4; i++) expect((await create()).status).toBe(503)
-    services.risk = () => Response.json({})
+    services.risk = SAFE
     expect((await create()).status).toBe(201)
   })
 

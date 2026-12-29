@@ -1,4 +1,4 @@
-// Stands in for Google and Turnstile on localhost. A link that contains "unsafe" is reported as unsafe.
+// Stands in for Google, Turnstile and the link check on localhost. A website whose name contains "unsafe" is reported as unsafe.
 import { createServer } from 'node:http'
 
 const email = process.env.FAKE_EMAIL ?? 'tester@example.com'
@@ -19,7 +19,7 @@ createServer((req, res) => {
     }
     return json({ id_token: `fake.${Buffer.from(JSON.stringify(claims)).toString('base64url')}.fake` })
   }
-  if (url.pathname === '/webrisk') return json(url.searchParams.get('uri')?.includes('unsafe') ? { threat: { threatTypes: ['MALWARE'] } } : {})
+  if (url.pathname === '/dns-query') return json({ Status: 0, Answer: [{ type: 1, data: url.searchParams.get('name')?.includes('unsafe') ? '0.0.0.0' : '203.0.113.9' }] })
   if (url.pathname === '/turnstile') return json({ success: true, hostname: 'localhost' })
   if (url.pathname === '/alert') {
     req.on('data', (data) => console.log('Alert:', String(data)))

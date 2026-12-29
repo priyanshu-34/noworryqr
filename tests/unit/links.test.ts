@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { normalizeLink } from '../../src/lib/links'
-import { checkLink } from '../../src/services/web-risk'
-import { env, mockServices, services } from '../support/helpers'
+import { checkLink } from '../../src/services/link-check'
+import { env, mockServices, services, UNSAFE } from '../support/helpers'
 
 const own = ['app.test', 's.test']
 const reason = (link: string) => {
@@ -40,13 +40,13 @@ describe('normalizeLink', () => {
 describe('checkLink', () => {
   beforeEach(() => void mockServices())
 
-  it('reads the Web Risk answer', async () => {
+  it('reads the answer', async () => {
     expect(await checkLink('https://a.com', env)).toBe('safe')
-    services.risk = () => Response.json({ threat: { threatTypes: ['MALWARE'] } })
+    services.risk = () => UNSAFE()
     expect(await checkLink('https://a.com', env)).toBe('unsafe')
   })
 
-  it('answers unknown when Web Risk fails', async () => {
+  it('answers unknown when the check fails', async () => {
     services.risk = () => new Response('no', { status: 500 })
     expect(await checkLink('https://a.com', env)).toBe('unknown')
     services.risk = () => new Response('slow down', { status: 429 })
@@ -57,17 +57,21 @@ describe('checkLink', () => {
     expect(await checkLink('https://a.com', env)).toBe('unknown')
   })
 
-  it('sends the whole link and keeps the key out of the address', async () => {
+  it('says when a website does not exist or gives no clear answer', async () => {
+    services.risk = () => Response.json({ Status: 3 })
+    expect(await checkLink('https://a.com', env)).toBe('uncheckable')
+    services.risk = () => Response.json({})
+    expect(await checkLink('https://a.com', env)).toBe('unknown')
+  })
+
+  it('sends only the website name', async () => {
     const spy = mockServices()
-    await checkLink('https://a.com/?x=1&y=2', env)
-    const url = new URL(String(spy.mock.calls[0]![0]))
-    expect(url.searchParams.get('uri')).toBe('https://a.com/?x=1&y=2')
-    expect(url.searchParams.getAll('threatTypes')).toHaveLength(3)
-    expect(url.searchParams.has('key')).toBe(false)
+    await checkLink('https://a.com/private?token=1', env)
+    expect(String(spy.mock.calls[0]![0])).toBe('https://security.cloudflare-dns.com/dns-query?name=a.com&type=A')
   })
 
   it('refuses a fake service on a real domain', async () => {
-    const fake = { ...env, WEB_RISK_URL: 'http://localhost:8788/webrisk' }
-    await expect(checkLink('https://a.com', fake)).rejects.toThrow('WEB_RISK_URL')
+    const fake = { ...env, LINK_CHECK_URL: 'http://localhost:8788/dns-query' }
+    await expect(checkLink('https://a.com', fake)).rejects.toThrow('LINK_CHECK_URL')
   })
 })

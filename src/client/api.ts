@@ -4,7 +4,7 @@ const ERRORS: Record<string, string> = {
   shortener: 'Please use the full link, not one from a link shortener. We cannot check where those lead.',
   own: 'This is already one of our links. Please use the page you want people to see.',
   too_long: 'This link is too long. The limit is 2,048 characters.',
-  unsafe: 'Google lists this link as unsafe, so we cannot use it.',
+  unsafe: 'This website is on a list of unsafe sites, so we cannot use it.',
   check_failed: 'We could not check this link right now. Please try again in a minute.',
   bot: 'The bot check did not pass. Please try again.',
   too_many: 'That is a lot of changes in a short time. Please try again later.',

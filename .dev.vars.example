@@ -2,7 +2,6 @@
 SESSION_KEY=local-only-session-key-change-me
 IP_HASH_KEY=local-only-ip-hash-key-change-me
 GOOGLE_CLIENT_SECRET=local-only
-WEB_RISK_KEY=local-only
 TURNSTILE_SECRET=1x0000000000000000000000000000000AA
 ALERT_WEBHOOK=http://localhost:8788/alert
 # Limits. Live numbers are kept private, so choose your own.
