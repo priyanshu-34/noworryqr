@@ -10,8 +10,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     env:
-      SITE: ${{ vars.WATCH_SITE || 'https://app.qrneverdies.workers.dev' }}
-      SCANS: ${{ vars.WATCH_SCANS || 'https://s.qrneverdies.workers.dev' }}
+      SITE: ${{ vars.WATCH_SITE || 'https://app.noworryqr.workers.dev' }}
+      SCANS: ${{ vars.WATCH_SCANS || 'https://s.noworryqr.workers.dev' }}
     steps:
       - name: The home page opens
         run: curl -sS --fail --max-time 15 --retry 3 --retry-all-errors --retry-delay 20 "$SITE/" | grep -q 'Create QR code'

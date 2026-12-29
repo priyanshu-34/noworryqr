@@ -11,7 +11,7 @@ Codes made there stop working when the test version is removed, so never print t
 ## First deploy
 
 1. Add both domains to Cloudflare, and turn on **Always Use HTTPS** for each. Pick the short domain carefully. It is printed inside every code and can never change.
-2. Create the database with `npx wrangler d1 create qrneverdies`, and put its ID under `env.production` in `wrangler.jsonc`.
+2. Create the database with `npx wrangler d1 create noworryqr`, and put its ID under `env.production` in `wrangler.jsonc`.
 3. In Google Cloud, create an OAuth web client with the redirect address `https://<main domain>/auth/callback`.
 4. Create a Turnstile widget for the main domain.
 5. Replace every `example.com` and empty value under `env.production`.

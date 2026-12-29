@@ -1,4 +1,4 @@
-# QR Never Dies
+# NoWorryQR
 
 Free QR codes that keep working after you print them. You can change where a printed code goes at any time, and no trial or plan ever switches it off.
 

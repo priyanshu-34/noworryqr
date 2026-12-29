@@ -1,6 +1,6 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "qrneverdies",
+  "name": "noworryqr",
   "main": "src/index.ts",
   "compatibility_date": "2026-12-01",
   "workers_dev": false,
@@ -10,7 +10,7 @@
   "observability": { "enabled": true, "logs": { "enabled": true, "invocation_logs": false } },
   // Local settings. Secrets and limits are in .dev.vars.
   "vars": {
-    "APP_NAME": "QR Never Dies",
+    "APP_NAME": "NoWorryQR",
     "APP_HOST": "localhost:8787",
     "SHORT_HOST": "s.localhost:8787",
     "CONTACT_EMAIL": "hello@example.com",
@@ -32,7 +32,7 @@
     { "name": "SCAN_LIMIT", "namespace_id": "1003", "simple": { "limit": 1000, "period": 60 } }
   ],
   "d1_databases": [
-    { "binding": "DB", "database_name": "qrneverdies", "database_id": "00000000-0000-0000-0000-000000000000", "migrations_dir": "migrations" }
+    { "binding": "DB", "database_name": "noworryqr", "database_id": "00000000-0000-0000-0000-000000000000", "migrations_dir": "migrations" }
   ],
   "env": {
     // The test version, before we have a domain. A free address holds one Worker, so scans have their own.
@@ -41,12 +41,12 @@
       "workers_dev": true,
       "triggers": { "crons": ["0 * * * *"] },
       "vars": {
-        "APP_NAME": "QR Never Dies",
+        "APP_NAME": "NoWorryQR",
         "TEST_NOTE": "Test version. Please do not print codes made here.",
-        "APP_HOST": "app.qrneverdies.workers.dev",
-        "SHORT_HOST": "s.qrneverdies.workers.dev",
+        "APP_HOST": "app.noworryqr.workers.dev",
+        "SHORT_HOST": "s.noworryqr.workers.dev",
         "CONTACT_EMAIL": "hello@example.com",
-        "SOURCE_URL": "https://github.com/priyanshu-34/qrneverdies",
+        "SOURCE_URL": "https://github.com/priyanshu-34/noworryqr",
         "MAKER": "SleepThenCode",
         "MAX_CODES": "3",
         "MAX_SAVED": "50",
@@ -63,7 +63,7 @@
         { "name": "SCAN_LIMIT", "namespace_id": "2003", "simple": { "limit": 300, "period": 60 } }
       ],
       "d1_databases": [
-        { "binding": "DB", "database_name": "qrneverdies-test", "database_id": "f2aca7e1-d623-4924-8f54-3707b514e04c", "migrations_dir": "migrations" }
+        { "binding": "DB", "database_name": "noworryqr-test", "database_id": "ae495e15-7e89-4ae3-984a-93675dde95d8", "migrations_dir": "migrations" }
       ]
     },
     "test-scan": {
@@ -71,12 +71,12 @@
       "workers_dev": true,
       "triggers": { "crons": [] },
       "vars": {
-        "APP_NAME": "QR Never Dies",
+        "APP_NAME": "NoWorryQR",
         "TEST_NOTE": "Test version. Please do not print codes made here.",
-        "APP_HOST": "app.qrneverdies.workers.dev",
-        "SHORT_HOST": "s.qrneverdies.workers.dev",
+        "APP_HOST": "app.noworryqr.workers.dev",
+        "SHORT_HOST": "s.noworryqr.workers.dev",
         "CONTACT_EMAIL": "hello@example.com",
-        "SOURCE_URL": "https://github.com/priyanshu-34/qrneverdies",
+        "SOURCE_URL": "https://github.com/priyanshu-34/noworryqr",
         "MAKER": "SleepThenCode",
         "MAX_CODES": "3",
         "MAX_SAVED": "50",
@@ -93,7 +93,7 @@
         { "name": "SCAN_LIMIT", "namespace_id": "3003", "simple": { "limit": 300, "period": 60 } }
       ],
       "d1_databases": [
-        { "binding": "DB", "database_name": "qrneverdies-test", "database_id": "f2aca7e1-d623-4924-8f54-3707b514e04c", "migrations_dir": "migrations" }
+        { "binding": "DB", "database_name": "noworryqr-test", "database_id": "ae495e15-7e89-4ae3-984a-93675dde95d8", "migrations_dir": "migrations" }
       ]
     },
     // Replace every example.com value before the first deploy. See docs/operations.md.
@@ -103,11 +103,11 @@
         { "pattern": "s.example.com", "custom_domain": true }
       ],
       "vars": {
-        "APP_NAME": "QR Never Dies",
+        "APP_NAME": "NoWorryQR",
         "APP_HOST": "example.com",
         "SHORT_HOST": "s.example.com",
         "CONTACT_EMAIL": "hello@example.com",
-        "SOURCE_URL": "https://github.com/priyanshu-34/qrneverdies",
+        "SOURCE_URL": "https://github.com/priyanshu-34/noworryqr",
         "MAKER": "SleepThenCode",
         "MAX_CODES": "3",
         "MAX_SAVED": "50",
@@ -124,7 +124,7 @@
         { "name": "SCAN_LIMIT", "namespace_id": "4003", "simple": { "limit": 300, "period": 60 } }
       ],
       "d1_databases": [
-        { "binding": "DB", "database_name": "qrneverdies", "database_id": "d91b1e5c-6120-4a01-98df-c7a9b30533a4", "migrations_dir": "migrations" }
+        { "binding": "DB", "database_name": "noworryqr", "database_id": "86ec3394-4997-4e0c-adf1-396414ca7177", "migrations_dir": "migrations" }
       ]
     }
   }
