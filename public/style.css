@@ -36,7 +36,7 @@ button:disabled { opacity: .55; cursor: wait }
 
 form label { display: block; margin: 16px 0 6px; font-weight: 600 }
 form label .soft { font-weight: 400 }
-input[type=text], textarea { width: 100%; min-height: 50px; padding: 11px 13px; border: 2px solid var(--line); border-radius: 6px; background: var(--bg); color: inherit; font: inherit }
+input:is([type=text], [type=tel], [type=email]), textarea { width: 100%; min-height: 50px; padding: 11px 13px; border: 2px solid var(--line); border-radius: 6px; background: var(--bg); color: inherit; font: inherit }
 input[aria-invalid] { border-color: var(--bad) }
 fieldset { display: grid; gap: 8px; margin: 0; padding: 0; border: 0 }
 form .choice { display: flex; gap: 12px; margin: 0; padding: 12px 14px; border: 2px solid var(--line); border-radius: 6px; font-weight: 400; cursor: pointer }
@@ -44,6 +44,19 @@ form .choice { display: flex; gap: 12px; margin: 0; padding: 12px 14px; border: 
 .choice:has(:focus-visible) { outline: 3px solid var(--ink); outline-offset: 3px }
 .choice input { flex: none; width: 20px; height: 20px; margin: 3px 0 0; accent-color: var(--ink); outline: none }
 .choice b { display: block }
+legend { padding: 0; margin-bottom: 8px; font-weight: 600 }
+.kinds { grid-template-columns: repeat(4, minmax(0, 1fr)); margin-bottom: 20px }
+.kinds .choice { gap: 8px; align-items: center; padding: 10px }
+.kinds .choice input { margin: 0 }
+form .check { display: flex; gap: 10px; align-items: center; margin: 0; padding-block: 10px; font-weight: 400 }
+.check input { flex: none; width: 20px; height: 20px; accent-color: var(--ink) }
+.pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 14px }
+[data-kind] > .soft { margin-top: 12px }
+.design { margin-top: 20px; border-top: 1px solid var(--line) }
+.design summary { padding-block: 14px; font-weight: 600 }
+input[type=color] { width: 100%; height: 50px; padding: 4px; border: 2px solid var(--line); border-radius: 6px; background: var(--bg); cursor: pointer }
+input[type=file] { max-width: 100%; font: inherit }
+#design-message { margin-block: 12px; font-weight: 600 }
 #check { margin-top: 14px }
 #message, .error { min-height: 1.55em; margin: 10px 0; color: var(--bad); font-weight: 600 }
 form button[type=submit] { margin-top: 4px }
@@ -77,4 +90,7 @@ dialog::backdrop { background: rgb(0 0 0 / .6) }
 dialog h2 { margin-top: 0 }
 
 @media (max-width: 800px) { .tool { grid-template-columns: minmax(0, 1fr) } }
-@media (max-width: 520px) { .codes li { grid-template-columns: minmax(0, 1fr) } }
+@media (max-width: 520px) {
+  .kinds { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+  .codes li { grid-template-columns: minmax(0, 1fr) }
+}

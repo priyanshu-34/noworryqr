@@ -17,6 +17,10 @@ One Cloudflare Worker serves two domains, and one D1 (SQLite) database stores ev
 
 **Every hour.** Delete expired limits and old reports, send alerts, and re-check the links that were checked longest ago.
 
+**Fixed codes and designs.** The browser does all of this, so WiFi passwords, contacts and logos never reach the server. Designs are not saved, so My codes shows plain codes.
+
+To add another fixed type, write its text format in `src/lib/payloads.ts`, add its fields to `src/views/home.tsx`, and add it to `LOCAL` in `src/client/make-page.ts`.
+
 ## Folders
 
 ```

@@ -1,0 +1,144 @@
+import { readFileSync } from 'node:fs'
+import { expect, type Page, test } from '@playwright/test'
+import jsQR from 'jsqr'
+import { PNG } from 'pngjs'
+
+const submit = (page: Page) => page.getByRole('button', { name: 'Create QR code' }).click()
+const pick = (page: Page, kind: string) => page.getByRole('radio', { name: kind, exact: true }).check()
+const setColor = (page: Page, label: string, value: string) => page.getByLabel(label).fill(value)
+
+/** Reads the code only as phones that need dark on light do. */
+function decode(file: Buffer) {
+  const png = PNG.sync.read(file)
+  return jsQR(new Uint8ClampedArray(png.data), png.width, png.height, { inversionAttempts: 'dontInvert' })?.data
+}
+async function download(page: Page, type: 'PNG' | 'SVG') {
+  const [file] = await Promise.all([page.waitForEvent('download'), page.getByRole('link', { name: `Download ${type}` }).click()])
+  return readFileSync(await file.path())
+}
+async function decodeSvg(page: Page) {
+  const svg = (await download(page, 'SVG')).toString()
+  const other = await page.context().newPage()
+  await other.setViewportSize({ width: 900, height: 900 })
+  await other.setContent(`<style>body{margin:0}svg{width:900px;height:900px;display:block}</style>${svg}`)
+  const picture = await other.screenshot()
+  await other.close()
+  return decode(picture)
+}
+/** A solid square, the hardest case for a scanner. */
+function logoFile(name = 'logo.png') {
+  const png = new PNG({ width: 300, height: 300 })
+  for (let i = 0; i < png.data.length; i += 4) png.data.set([200, 20, 60, 255], i)
+  return { name, mimeType: 'image/png', buffer: PNG.sync.write(png) }
+}
+const openDesign = (page: Page) => page.getByText('Add colours or a logo').click()
+
+test('WiFi, contact and WhatsApp codes stay in the browser', async ({ page }) => {
+  const outside: string[] = []
+  page.on('request', (r) => { if (/\/api\/|challenges\.cloudflare/.test(r.url())) outside.push(r.url()) })
+  await page.goto('/')
+
+  await pick(page, 'WiFi')
+  await submit(page)
+  await expect(page.getByRole('alert')).toContainText('WiFi name')
+  await expect(page.getByLabel('WiFi name')).toBeFocused()
+  await page.getByLabel('WiFi name').fill('Cafe; "Blue"')
+  await page.getByLabel('WiFi password').fill('p;a:s,s\\word')
+  await submit(page)
+  await expect(page.locator('#holds')).toHaveText('This code holds the WiFi network Cafe; "Blue"')
+  expect(decode(await download(page, 'PNG'))).toBe('WIFI:T:WPA;S:Cafe\\; \\"Blue\\";P:p\\;a\\:s\\,s\\\\word;;')
+  expect(await page.content()).not.toContain('s,s\\word')
+  expect(await page.evaluate(() => JSON.stringify([{ ...localStorage }, { ...sessionStorage }]))).toBe('[{},{}]')
+
+  await page.getByLabel('This network has no password').check()
+  await expect(page.getByLabel('WiFi password')).toBeHidden()
+
+  await pick(page, 'Contact')
+  await page.getByLabel('First name').fill('आशा')
+  await page.getByLabel(/^Phone/).fill('+91 98765 43210')
+  await submit(page)
+  await expect(page.locator('#holds')).toHaveText('This code holds the contact आशा')
+  expect(decode(await download(page, 'PNG'))).toContain('FN:आशा\r\nTEL;TYPE=CELL:+919876543210')
+
+  await pick(page, 'WhatsApp')
+  await page.getByLabel(/^WhatsApp number/).fill('98765 43210')
+  await submit(page)
+  await expect(page.getByRole('alert')).toContainText('country code')
+  await page.getByLabel(/^WhatsApp number/).fill('+91 98765 43210')
+  await page.getByLabel(/^First message/).fill('Hi & hello')
+  await submit(page)
+  await expect(page.locator('#holds')).toContainText('WhatsApp chat')
+  expect(decode(await download(page, 'PNG'))).toBe('https://wa.me/919876543210?text=Hi%20%26%20hello')
+  expect(outside).toEqual([])
+})
+
+for (const [size, link] of [['short', 'https://shop.com/a'], ['long', `https://shop.com/${'menu-'.repeat(80)}`]] as const) {
+  test(`a ${size} code with colours and a logo can be scanned`, async ({ page }) => {
+    await page.goto('/')
+    await page.getByText('Holds your link directly').click()
+    await page.getByRole('textbox', { name: 'Your link' }).fill(link)
+    await submit(page)
+    await expect(page.locator('#ready')).toBeVisible()
+    const plain = await page.locator('#qr').getAttribute('src')
+    await openDesign(page)
+    await setColor(page, 'Code colour', '#0b3d91')
+    await setColor(page, 'Background', '#ffe600')
+    await page.getByLabel(/^Logo/).setInputFiles(logoFile())
+    await expect(page.getByRole('button', { name: 'Remove logo' })).toBeVisible()
+    await expect.poll(async () => (await download(page, 'SVG')).toString()).toContain('<image')
+    expect(decode(await download(page, 'PNG'))).toBe(link)
+    expect(await decodeSvg(page)).toBe(link)
+    if (size === 'short') await page.screenshot({ path: 'test-results/design.png', fullPage: true })
+
+    await page.getByRole('button', { name: 'Remove logo' }).click()
+    await setColor(page, 'Code colour', '#000000')
+    await setColor(page, 'Background', '#ffffff')
+    await expect(page.locator('#qr')).toHaveAttribute('src', plain!)
+  })
+}
+
+test('the design warns about bad colours, bad pictures and too much text', async ({ page }) => {
+  await page.goto('/')
+  await page.getByText('Holds your link directly').click()
+  await page.getByRole('textbox', { name: 'Your link' }).fill(`https://shop.com/${'x'.repeat(1600)}`)
+  await submit(page)
+  await expect(page.locator('#ready')).toBeVisible()
+  await openDesign(page)
+  const status = page.locator('#design-message')
+  await setColor(page, 'Code colour', '#ffe600')
+  await expect(status).toContainText('Some phones may not read these colours')
+  await setColor(page, 'Code colour', '#000000')
+  await expect(status).toBeEmpty()
+  await page.getByLabel(/^Logo/).setInputFiles({ name: 'logo.png', mimeType: 'image/png', buffer: Buffer.from('not a picture') })
+  await expect(status).toContainText('could not read this picture')
+  await page.getByLabel(/^Logo/).setInputFiles(logoFile())
+  await expect(status).toContainText('too much text for a code with a logo')
+})
+
+test('changing the design never makes another editable code', async ({ page }) => {
+  let posts = 0
+  page.on('request', (r) => { if (r.url().endsWith('/api/codes') && r.method() === 'POST') posts++ })
+  await page.goto('/')
+  await page.getByRole('textbox', { name: 'Your link' }).fill('shop.com/design')
+  await submit(page)
+  await expect(page.locator('#ready')).toBeVisible({ timeout: 20_000 })
+  const before = decode(await download(page, 'PNG'))
+  await openDesign(page)
+  await setColor(page, 'Code colour', '#0b3d91')
+  await page.getByLabel(/^Logo/).setInputFiles(logoFile())
+  await expect(page.getByRole('button', { name: 'Remove logo' })).toBeVisible()
+  await expect.poll(async () => (await download(page, 'SVG')).toString()).toContain('<image')
+  expect(decode(await download(page, 'PNG'))).toBe(before)
+  expect(posts).toBe(1)
+})
+
+test('every type fits a 360 px wide phone', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 })
+  await page.goto('/')
+  await openDesign(page)
+  for (const kind of ['WiFi', 'Contact', 'WhatsApp', 'Web link']) {
+    await pick(page, kind)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth), kind).toBe(360)
+    await page.screenshot({ path: `test-results/phone-${kind}.png` })
+  }
+})

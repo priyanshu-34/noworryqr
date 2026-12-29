@@ -11,7 +11,8 @@ export const privacy = (env: Env) => (
       <li>We store the link, its optional name and the dates it was made and changed.</li>
       <li>We store a scrambled form of your IP address for up to 24 hours, to stop mass creation. The same is done when you send a report.</li>
       <li>We store what you write in a report for up to 90 days.</li>
-      <li>Fixed codes are drawn in your browser. Their links are never sent to us.</li>
+      <li>Fixed codes are drawn in your browser. Their links, WiFi details, contacts, WhatsApp numbers and messages are never sent to us.</li>
+      <li>Colours and logos also stay in your browser. We do not save them.</li>
     </ul>
     <h2>When you sign in</h2>
     <p>Google gives us your email address and an account number. We do not get your password or contacts.</p>

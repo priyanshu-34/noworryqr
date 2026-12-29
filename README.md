@@ -3,7 +3,8 @@
 Free QR codes that keep working after you print them. You can change where a printed code goes at any time, and no trial or plan ever switches it off.
 
 - **Editable codes** hold a short link. The owner can change the real link and see scans per day.
-- **Fixed codes** hold the real link. They are drawn in the browser and need no account.
+- **Fixed codes** hold the real link, WiFi details, a contact or a WhatsApp chat. They are drawn in the browser and need no account.
+- Any code can have its own colours and a logo.
 - The first editable code needs no login. Google sign-in adds editing, scan counts and up to 3 codes.
 - Links are checked with Google Web Risk when they are created, when they are edited, and again later.
 

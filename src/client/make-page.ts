@@ -1,51 +1,98 @@
 import { normalizeLink, parseLink } from '../lib/links'
+import { contact, scansWell, whatsapp, wifi } from '../lib/payloads'
 import { api, errorText } from './api'
 import { $ } from './dom'
-import { draw } from './qr'
+import { draw, readLogo } from './qr'
 import { getToken, resetCheck, startCheck } from './turnstile'
+
+type Shown = { text: string; label: string; after: string }
+
+class FieldError extends Error {
+  constructor(reason: string, readonly field: string) {
+    super(reason)
+  }
+}
+
+const CLAIM = 'Sign in to edit this code later. Without an account, this code keeps working but cannot be changed.'
+const FIXED = 'It works without us, but it cannot be changed.'
+
+const input = (id: string) => $<HTMLInputElement>(`#${id}`)
+const value = (id: string) => input(id).value
+
+/** Codes that are made in the browser only. What people type here is never sent to us or stored. */
+const LOCAL: Record<string, () => Shown> = {
+  wifi() {
+    const result = wifi({ ssid: value('ssid'), password: value('password'), open: input('open').checked, hidden: input('hidden-network').checked })
+    if (!result.ok) throw new FieldError(result.reason, result.field)
+    return { text: result.text, label: `the WiFi network ${value('ssid')}`, after: `${FIXED} If the WiFi name or password changes, make a new code.` }
+  },
+  contact() {
+    const result = contact({
+      first: value('first'), last: value('last'), company: value('company'),
+      phone: value('phone'), email: value('email'), website: value('website'),
+    })
+    if (!result.ok) throw new FieldError(result.reason, result.field)
+    return { text: result.text, label: `the contact ${`${value('first')} ${value('last')}`.trim()}`, after: FIXED }
+  },
+  whatsapp() {
+    const result = whatsapp({ phone: value('wa-phone'), message: value('wa-message') })
+    if (!result.ok) throw new FieldError(result.reason, result.field)
+    return { text: result.text, label: `a WhatsApp chat with ${value('wa-phone').trim()}`, after: FIXED }
+  },
+}
 
 export function makePage(form: HTMLFormElement) {
   const signedIn = document.body.dataset.user === 'yes'
-  const url = $<HTMLInputElement>('#url')
-  const name = $<HTMLInputElement>('#name')
+  const [url, name] = [input('url'), input('name')]
   const message = $('#message')
   const button = $<HTMLButtonElement>('button[type=submit]', form)
-  const type = () => (form.elements.namedItem('type') as RadioNodeList).value
+  const chosen = (group: string) => (form.elements.namedItem(group) as RadioNodeList).value
+  const editable = () => chosen('kind') === 'link' && chosen('type') === 'editable'
 
-  async function show(text: string, after: string) {
-    await draw(text, $('#qr'), $('#png'), $('#svg'))
-    $<HTMLImageElement>('#qr').alt = `QR code that holds ${text}`
-    $('#holds').textContent = `This code holds ${text}`
-    $('#after').textContent = after
+  let shown: Shown | undefined
+  let logo: string | undefined
+
+  async function show(next: Shown) {
+    await draw(next.text, $('#qr'), $('#png'), $('#svg'), { dark: value('dark'), light: value('light'), logo })
+    shown = next
+    $<HTMLImageElement>('#qr').alt = `QR code that holds ${next.label}`
+    $('#holds').textContent = `This code holds ${next.label}`
+    $('#after').textContent = next.after
     $('#empty').hidden = true
     $('#ready').hidden = false
   }
-  const CLAIM = 'Sign in to edit this code later. Without an account, this code keeps working but cannot be changed.'
 
-  const updateType = () => ($('#name-field').hidden = type() === 'fixed')
-  form.addEventListener('change', updateType)
-  form.addEventListener('focusin', () => type() === 'editable' && void startCheck(form).catch(() => {}))
+  async function makeLink(): Promise<Shown> {
+    const link = editable() ? normalizeLink(url.value, []) : parseLink(url.value)
+    if (!link.ok) throw new FieldError(link.reason, 'url')
+    if (!editable()) return { text: link.url, label: link.url, after: `This code holds your link directly. ${FIXED}` }
+    button.textContent = 'Creating…'
+    const botToken = await getToken(form)
+    const code = await api('POST', '/api/codes', { url: link.url, name: name.value, botToken }).finally(resetCheck)
+    if (!code.owned) localStorage.setItem('lastCode', code.shortUrl)
+    const after = code.owned ? 'Saved in My codes. You can change its link there at any time.' : CLAIM
+    return { text: code.shortUrl, label: code.shortUrl, after }
+  }
+
+  function updateFields() {
+    for (const part of form.querySelectorAll<HTMLElement>('[data-kind]')) part.hidden = part.dataset.kind !== chosen('kind')
+    $('#name-field').hidden = !editable()
+    $('#password-field').hidden = input('open').checked
+    message.textContent = ''
+  }
+  form.addEventListener('change', updateFields)
+  // Only editable codes need the bot check, so other types never load it.
+  for (const field of [url, name]) field.addEventListener('focus', () => editable() && void startCheck(form).catch(() => {}))
 
   form.addEventListener('submit', async (event) => {
     event.preventDefault()
     if (button.disabled) return
     button.disabled = true
     message.textContent = ''
-    url.removeAttribute('aria-invalid')
+    form.querySelectorAll('[aria-invalid]').forEach((field) => field.removeAttribute('aria-invalid'))
     try {
-      if (type() === 'fixed') {
-        const link = parseLink(url.value)
-        if (!link.ok) throw new Error(link.reason)
-        await show(link.url, 'This code holds your link directly. It works without us, but it cannot be changed.')
-      } else {
-        const link = normalizeLink(url.value, [])
-        if (!link.ok) throw new Error(link.reason)
-        button.textContent = 'Creating…'
-        const botToken = await getToken(form)
-        const code = await api('POST', '/api/codes', { url: link.url, name: name.value, botToken }).finally(resetCheck)
-        if (!code.owned) localStorage.setItem('lastCode', code.shortUrl)
-        await show(code.shortUrl, code.owned ? 'Saved in My codes. You can change its link there at any time.' : CLAIM)
-      }
+      const make = LOCAL[chosen('kind')] ?? makeLink
+      await show(await make())
       if (innerWidth < 800) $('#result').scrollIntoView({ block: 'start' })
     } catch (error) {
       const code = (error as Error).message
@@ -54,15 +101,49 @@ export function makePage(form: HTMLFormElement) {
         $<HTMLDialogElement>('#login').showModal()
       } else {
         message.textContent = errorText(code)
-        if (['invalid', 'scheme', 'shortener', 'own', 'too_long', 'unsafe'].includes(code)) {
-          url.setAttribute('aria-invalid', 'true')
-          url.focus()
+        const field = error instanceof FieldError ? error.field : ['invalid', 'scheme', 'shortener', 'own', 'too_long', 'unsafe'].includes(code) && 'url'
+        if (field) {
+          input(field).setAttribute('aria-invalid', 'true')
+          input(field).focus()
         }
       }
     } finally {
       button.disabled = false
       button.textContent = 'Create QR code'
     }
+  })
+
+  // The design changes the code on screen. It never makes a new code.
+  async function redesign() {
+    const design = $('#design-message')
+    design.textContent = scansWell(value('dark'), value('light'))
+      ? ''
+      : 'Some phones may not read these colours. Use a dark code on a light background.'
+    $('#remove-logo').hidden = !logo
+    try {
+      if (shown) await show(shown)
+    } catch (error) {
+      design.textContent = errorText((error as Error).message)
+    }
+  }
+  for (const id of ['dark', 'light']) input(id).addEventListener('input', redesign)
+  input('logo').addEventListener('change', async () => {
+    const file = input('logo').files?.[0]
+    if (!file) return
+    try {
+      logo = await readLogo(file)
+    } catch {
+      input('logo').value = ''
+      $('#design-message').textContent = 'We could not read this picture. Use a PNG, JPG or WebP file.'
+      return
+    }
+    await redesign()
+  })
+  $('#remove-logo').addEventListener('click', () => {
+    logo = undefined
+    input('logo').value = ''
+    input('logo').focus()
+    void redesign()
   })
 
   // Puts back the typed link after signing in.
@@ -72,9 +153,10 @@ export function makePage(form: HTMLFormElement) {
     name.value = draft.name
     sessionStorage.removeItem('draft')
   }
-  updateType()
+  updateFields()
+  void redesign()
 
   // Someone who left without downloading can still get their code.
   const last = localStorage.getItem('lastCode')
-  if (last && !signedIn) void show(last, CLAIM)
+  if (last && !signedIn) void show({ text: last, label: last, after: CLAIM })
 }

@@ -11,6 +11,15 @@ const ERRORS: Record<string, string> = {
   limit: 'You have used all your free editable codes. Delete one to make another.',
   login_required: 'Please sign in again.',
   not_found: 'This code no longer exists. Reload the page.',
+  wifi_name: 'Type the WiFi name exactly as it appears on a phone. The limit is 32 characters, or fewer in some languages.',
+  wifi_password: 'A WiFi password has 8 to 63 letters, numbers or symbols. Please check it.',
+  contact_name: 'Please add a first or last name.',
+  phone: 'This does not look like a phone number.',
+  email: 'This does not look like an email address.',
+  website: 'This does not look like a web address. Try something like myshop.com.',
+  whatsapp: 'Start with + and the country code, like +91 98765 43210.',
+  too_big: 'This is too much text for one QR code. Please shorten it.',
+  too_big_logo: 'This is too much text for a code with a logo. Shorten it, or remove the logo.',
   no_check: 'The bot check did not load. An ad blocker may be stopping it. Turn it off for this page and try again.',
 }
 export const errorText = (code: string) => ERRORS[code] ?? 'Something went wrong. Please try again.'
