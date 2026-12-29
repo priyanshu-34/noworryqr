@@ -29,7 +29,7 @@ Codes made there stop working when the test version is removed, so never print t
 | `ALERT_AT` | Scans a day that trigger an alert |
 
 7. Run `npm run build`, then `npx wrangler d1 migrations apply DB --remote --env production`, then `npx wrangler deploy --env production`.
-8. In the Cloudflare dashboard, add a rate limiting rule that covers both domains. Do not launch without it: one computer can otherwise use up the free daily requests.
+8. In the Cloudflare dashboard, add a rate limiting rule that covers both domains. The free plan includes one rule. Do not launch without it: one computer can otherwise use up the free daily requests.
 9. Print a code, scan it on two phones, edit it, and scan it again.
 
 For automatic deploys, add the secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` to a GitHub environment named `production` that allows only the `main` branch, then set the variable `DEPLOY` to `true`.

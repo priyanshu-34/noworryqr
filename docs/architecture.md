@@ -38,7 +38,7 @@ The first three use Cloudflare's rate limiting binding. It counts per Cloudflare
 
 A very fast burst can pass for a few seconds, so the counts that must be exact are in the database.
 
-They protect the database, CPU time and outside services. They do not protect the 100,000 free requests a day: one computer that stays under the scan limit can use those up in about 6 hours, and scans then fail until midnight UTC. Only a rate limiting rule in front of the Worker stops that, and it needs our own domain. See [Operations](operations.md).
+They protect the database, CPU time and outside services. They do not protect the 100,000 free requests a day: one computer that stays under the scan limit can use those up in about 6 hours, and scans then fail until midnight UTC. A rate limiting rule in front of the Worker slows that down, and it needs our own domain. A patient attacker can still do it on the free plan. The paid plan has far more requests. See [Operations](operations.md).
 
 Bodies over 32 KB are refused. CSS, fonts and scripts are served without running the Worker.
 
