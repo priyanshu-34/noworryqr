@@ -6,7 +6,9 @@ import { messagePage } from '../views/message'
 
 export const auth = new Hono<App>()
 
-auth.get('/login', startLogin)
+auth.get('/login', (c) =>
+  c.env.GOOGLE_CLIENT_ID && c.env.GOOGLE_CLIENT_SECRET ? startLogin(c) : c.html(messagePage(c.env, 'loginNotReady'), 503),
+)
 auth.get('/auth/callback', async (c) => {
   const next = await finishLogin(c)
   return next ? c.redirect(next) : c.html(messagePage(c.env, 'loginFailed'), 400)

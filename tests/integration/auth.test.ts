@@ -37,6 +37,12 @@ describe('Google login', () => {
     expect((await send('GET', '/api/codes', undefined, { cookie: cookieOf(res, 'session')! })).status).toBe(200)
   })
 
+  it.each(['GOOGLE_CLIENT_ID', 'GOOGLE_CLIENT_SECRET'] as const)('says sign in is not ready when %s is missing', async (name) => {
+    const res = await call(`${APP}/login?next=/codes`, {}, { ...env, [name]: '' })
+    expect(res.status).toBe(503)
+    expect(await res.text()).toContain('Sign in is not ready yet')
+  })
+
   it('refuses a wrong or missing state', async () => {
     expect((await logIn({ state: 'wrong' })).status).toBe(400)
     expect((await call(`${APP}/auth/callback?code=x&state=undefined`)).status).toBe(400)
