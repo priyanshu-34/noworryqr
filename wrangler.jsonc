@@ -25,6 +25,12 @@
     "TURNSTILE_URL": "http://localhost:8788/turnstile",
     "TURNSTILE_SITEKEY": "1x00000000000000000000AA"
   },
+  // Requests per minute from one IP address, in one Cloudflare location. High here, so tests can run.
+  "ratelimits": [
+    { "name": "READ_LIMIT", "namespace_id": "1001", "simple": { "limit": 1000, "period": 60 } },
+    { "name": "WRITE_LIMIT", "namespace_id": "1002", "simple": { "limit": 1000, "period": 60 } },
+    { "name": "SCAN_LIMIT", "namespace_id": "1003", "simple": { "limit": 1000, "period": 60 } }
+  ],
   "d1_databases": [
     { "binding": "DB", "database_name": "qrneverdies", "database_id": "00000000-0000-0000-0000-000000000000", "migrations_dir": "migrations" }
   ],
@@ -33,7 +39,7 @@
     "test": {
       "name": "app",
       "workers_dev": true,
-      "triggers": { "crons": [] },
+      "triggers": { "crons": ["0 * * * *"] },
       "vars": {
         "APP_NAME": "QR Never Dies",
         "TEST_NOTE": "Test version. Please do not print codes made here.",
@@ -51,6 +57,11 @@
         "TURNSTILE_URL": "https://challenges.cloudflare.com/turnstile/v0/siteverify",
         "TURNSTILE_SITEKEY": "0x4AAAAAAHGvbCLLVtR0TwtG"
       },
+      "ratelimits": [
+        { "name": "READ_LIMIT", "namespace_id": "2001", "simple": { "limit": 120, "period": 60 } },
+        { "name": "WRITE_LIMIT", "namespace_id": "2002", "simple": { "limit": 30, "period": 60 } },
+        { "name": "SCAN_LIMIT", "namespace_id": "2003", "simple": { "limit": 300, "period": 60 } }
+      ],
       "d1_databases": [
         { "binding": "DB", "database_name": "qrneverdies-test", "database_id": "f2aca7e1-d623-4924-8f54-3707b514e04c", "migrations_dir": "migrations" }
       ]
@@ -76,6 +87,11 @@
         "TURNSTILE_URL": "https://challenges.cloudflare.com/turnstile/v0/siteverify",
         "TURNSTILE_SITEKEY": ""
       },
+      "ratelimits": [
+        { "name": "READ_LIMIT", "namespace_id": "3001", "simple": { "limit": 120, "period": 60 } },
+        { "name": "WRITE_LIMIT", "namespace_id": "3002", "simple": { "limit": 30, "period": 60 } },
+        { "name": "SCAN_LIMIT", "namespace_id": "3003", "simple": { "limit": 300, "period": 60 } }
+      ],
       "d1_databases": [
         { "binding": "DB", "database_name": "qrneverdies-test", "database_id": "f2aca7e1-d623-4924-8f54-3707b514e04c", "migrations_dir": "migrations" }
       ]
@@ -102,6 +118,11 @@
         "TURNSTILE_URL": "https://challenges.cloudflare.com/turnstile/v0/siteverify",
         "TURNSTILE_SITEKEY": ""
       },
+      "ratelimits": [
+        { "name": "READ_LIMIT", "namespace_id": "4001", "simple": { "limit": 120, "period": 60 } },
+        { "name": "WRITE_LIMIT", "namespace_id": "4002", "simple": { "limit": 30, "period": 60 } },
+        { "name": "SCAN_LIMIT", "namespace_id": "4003", "simple": { "limit": 300, "period": 60 } }
+      ],
       "d1_databases": [
         { "binding": "DB", "database_name": "qrneverdies", "database_id": "d91b1e5c-6120-4a01-98df-c7a9b30533a4", "migrations_dir": "migrations" }
       ]

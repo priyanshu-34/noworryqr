@@ -5,6 +5,7 @@ const MESSAGES = {
   notFound: ['This code does not work', 'It was deleted, or the link was typed wrongly. Ask the person who shared it for a new one.'],
   blocked: ['This code is blocked', 'Its link was found to be unsafe, so we stopped it to protect you. Do not enter passwords or card details on a page you reached from it.'],
   tryAgain: ['Something went wrong', 'This is a problem on our side. Please try again in a minute.'],
+  tooMany: ['Too many requests', 'Many requests came from your network in a short time. Please try again in a minute.'],
   pageNotFound: ['Page not found', 'There is nothing at this address.'],
   loginFailed: ['Sign in did not work', 'Please try again. If you waited a long time on the Google page, the sign in expired.'],
   loginNotReady: ['Sign in is not ready yet', 'You can still make a fixed code without an account. Please come back soon to sign in.'],

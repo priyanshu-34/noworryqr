@@ -1,6 +1,6 @@
 import { type Env, limit, secret } from '../config/env'
 import { addSaved, listSaved, type SavedRow } from '../db/saved'
-import { decrypt, encrypt, hmac, randomHex } from '../lib/crypto'
+import { aesKey, decrypt, encrypt, hmac, randomHex } from '../lib/crypto'
 
 export const KINDS = ['link', 'wifi', 'contact', 'whatsapp'] as const
 export type Content = { kind: (typeof KINDS)[number]; title: string; text: string }
@@ -16,16 +16,16 @@ export async function saveCode(env: Env, userId: string, content: Content): Prom
   return addSaved(env.DB, {
     id,
     userId,
-    content: await encrypt(key, JSON.stringify(content), owner(userId, id)),
-    contentHash: await hmac(key, `${content.kind}:${content.text}`),
+    content: await encrypt(await aesKey(key), JSON.stringify(content), owner(userId, id)),
+    contentHash: await hmac(key, `${userId}:${content.kind}:${content.text}`),
   }, limit(env, 'MAX_SAVED'))
 }
 
 export async function savedCodes(env: Env, userId: string): Promise<Saved[]> {
-  const rows = await listSaved(env.DB, userId)
+  const [rows, key] = await Promise.all([listSaved(env.DB, userId), aesKey(secret(env, 'CONTENT_KEY'))])
   return Promise.all(rows.map(async ({ id, content, created_at }) => {
     try {
-      return { id, created_at, content: JSON.parse(await decrypt(secret(env, 'CONTENT_KEY'), content, owner(userId, id))) as Content }
+      return { id, created_at, content: JSON.parse(await decrypt(key, content, owner(userId, id))) as Content }
     } catch {
       console.error('Saved code cannot be read', id)
       return { id, created_at, content: null }

@@ -1,5 +1,7 @@
 import { Hono } from 'hono'
+import { bodyLimit } from 'hono/body-limit'
 import type { App } from './config/app'
+import { rateLimit } from './middleware/rate-limit'
 import { security } from './middleware/security'
 import { auth } from './routes/auth'
 import { codes } from './routes/codes'
@@ -12,6 +14,10 @@ import { messagePage } from './views/message'
 export const app = new Hono<App>()
 
 app.use(security)
+// Signing in makes outside requests, so it counts as a change.
+app.use(rateLimit((method, path) =>
+  method !== 'GET' && method !== 'HEAD' || path === '/login' || path === '/auth/callback' ? 'WRITE_LIMIT' : 'READ_LIMIT'))
+app.use(bodyLimit({ maxSize: 32 * 1024, onError: (c) => c.json({ error: 'invalid' }, 413) }))
 app.route('/', pages)
 app.route('/', auth)
 app.route('/', report)

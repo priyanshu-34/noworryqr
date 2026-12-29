@@ -1,5 +1,8 @@
 export type Env = {
   DB: D1Database
+  READ_LIMIT: RateLimit
+  WRITE_LIMIT: RateLimit
+  SCAN_LIMIT: RateLimit
   APP_NAME: string
   APP_HOST: string
   SHORT_HOST: string

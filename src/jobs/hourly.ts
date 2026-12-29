@@ -12,17 +12,15 @@ const daysBefore = (now: Date, days: number) => new Date(now.getTime() - days * 
 async function recheckLinks(env: Env, now: Date): Promise<void> {
   const codes = await codesToRecheck(env.DB, limit(env, 'RECHECK_BATCH'))
   const unsafe: Code[] = []
-  const checked: string[] = []
   // Five at a time, because a Worker can have only six open connections.
   for (let i = 0; i < codes.length; i += 5) {
     await Promise.all(codes.slice(i, i + 5).map(async (code) => {
-      const result = await checkLink(code.url, env)
-      if (result === 'unsafe') unsafe.push(code)
-      if (result !== 'unknown') checked.push(code.id)
+      if ((await checkLink(code.url, env)) === 'unsafe') unsafe.push(code)
     }))
   }
   if (unsafe.length) await blockCodes(env.DB, unsafe)
-  if (checked.length) await markChecked(env.DB, checked, now.toISOString())
+  // Links that gave no answer also go to the back of the queue. Otherwise a few of them could stop all other checks.
+  if (codes.length) await markChecked(env.DB, codes.map(({ id }) => id), now.toISOString())
 }
 
 async function sendAlert(env: Env, text: string): Promise<void> {

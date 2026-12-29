@@ -15,13 +15,32 @@ One Cloudflare Worker serves two domains, and one D1 (SQLite) database stores ev
 
 **Edit.** The same link checks, then one update. Only the first 3 codes in an account can be edited. This closes a way around the limit: signing out, making a code and signing in again.
 
-**Every hour.** Delete expired limits and old reports, send alerts, and re-check the links that were checked longest ago.
+**Every hour.** Delete expired limits and old reports, send alerts, and re-check the links that were checked longest ago. A link that gives no answer waits for its next turn.
 
 **Fixed codes.** The browser draws them. Without login, WiFi passwords and contacts never reach the server. With login, `POST /api/saved` keeps each new one in the account, encrypted with `CONTENT_KEY`. They do not count towards the 3 editable codes.
 
 **Designs.** Colours and logos never leave the browser, so My codes shows plain codes.
 
 To add another fixed type, write its text format in `src/lib/payloads.ts`, add its fields to `src/views/home.tsx`, add it to `LOCAL` in `src/client/make-page.ts`, and allow it in `src/services/saved.ts` and `src/routes/saved.ts`.
+
+## Limits
+
+Every request passes a limit per IP address before it reaches the database or another company. An IPv6 customer counts as one address.
+
+| Limit | Covers | Where it is set |
+|---|---|---|
+| `SCAN_LIMIT` | Everything on the short domain | `wrangler.jsonc` |
+| `READ_LIMIT` | Pages and reading data | `wrangler.jsonc` |
+| `WRITE_LIMIT` | Creating, editing, deleting, reports and login | `wrangler.jsonc` |
+| Codes, edits and reports per hour or day | Those actions, counted exactly in the database | Secrets |
+
+The first three use Cloudflare's rate limiting binding. It counts per Cloudflare location, for one minute, and is not exact. If it fails, requests get through, so that printed codes keep working.
+
+A very fast burst can pass for a few seconds, so the counts that must be exact are in the database.
+
+They protect the database, CPU time and outside services. They do not protect the 100,000 free requests a day: one computer that stays under the scan limit can use those up in about 6 hours, and scans then fail until midnight UTC. Only a rate limiting rule in front of the Worker stops that, and it needs our own domain. See [Operations](operations.md).
+
+Bodies over 32 KB are refused. CSS, fonts and scripts are served without running the Worker.
 
 ## Folders
 

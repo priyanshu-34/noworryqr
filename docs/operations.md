@@ -4,7 +4,7 @@ All commands act on the live site when they include `--env production --remote`.
 
 ## Test version
 
-`npm run deploy:test` puts the app on free `workers.dev` addresses with its own database. `TEST_NOTE` shows a warning on every page and keeps the site out of search. Two Workers run the same code, one for the site and one for scans. Only the site (`--env test`) needs secrets.
+`npm run deploy:test` puts the app on free `workers.dev` addresses with its own database. `TEST_NOTE` shows a warning on every page and keeps the site out of search. Two Workers run the same code, one for the site and one for scans. Only the site (`--env test`) needs secrets, and only it runs the hourly job.
 
 Codes made there stop working when the test version is removed, so never print them for real use.
 
@@ -29,7 +29,8 @@ Codes made there stop working when the test version is removed, so never print t
 | `ALERT_AT` | Scans a day that trigger an alert |
 
 7. Run `npm run build`, then `npx wrangler d1 migrations apply DB --remote --env production`, then `npx wrangler deploy --env production`.
-8. Print a code, scan it on two phones, edit it, and scan it again.
+8. In the Cloudflare dashboard, add a rate limiting rule that covers both domains. Do not launch without it: one computer can otherwise use up the free daily requests.
+9. Print a code, scan it on two phones, edit it, and scan it again.
 
 For automatic deploys, add the secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` to a GitHub environment named `production` that allows only the `main` branch, then set the variable `DEPLOY` to `true`.
 

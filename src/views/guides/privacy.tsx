@@ -15,6 +15,8 @@ export const privacy = (env: Env) => (
       <li>If you are signed in, we save your fixed codes in your account until you delete them. That includes WiFi passwords and contact details. They are encrypted in our database.</li>
       <li>Colours and logos also stay in your browser. We do not save them.</li>
     </ul>
+    <h2>When you visit any page</h2>
+    <p>To stop abuse, Cloudflare counts requests from your IP address for one minute. We do not keep these counts.</p>
     <h2>When you sign in</h2>
     <p>Google gives us your email address and an account number. We do not get your password or contacts.</p>
     <h2>Cookies</h2>

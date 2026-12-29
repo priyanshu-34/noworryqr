@@ -3,6 +3,7 @@ import type { App } from '../config/app'
 import { origin } from '../config/env'
 import { getCode } from '../db/codes'
 import { addScan } from '../db/scans'
+import { rateLimit } from '../middleware/rate-limit'
 import { messagePage } from '../views/message'
 
 /** The short domain. It only sends scans to the real link. */
@@ -13,7 +14,12 @@ scan.use(async (c, next) => {
   c.header('cache-control', 'no-store')
   c.header('x-robots-tag', 'noindex')
   c.header('x-content-type-options', 'nosniff')
+  c.header('strict-transport-security', 'max-age=31536000')
+  c.header('content-security-policy',
+    `default-src 'none'; style-src 'self'; font-src 'self'; img-src ${origin(c.env.APP_HOST)}; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`)
 })
+
+scan.use(rateLimit(() => 'SCAN_LIMIT'))
 
 scan.get('/', (c) => c.redirect(`${origin(c.env.APP_HOST)}/`))
 

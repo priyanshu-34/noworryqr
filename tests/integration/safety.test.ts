@@ -18,12 +18,11 @@ describe('hourly job', () => {
     expect((await codeRow('badcode')).status).toBe('blocked')
   })
 
-  it('keeps codes active and tries again when Google does not answer', async () => {
+  it('keeps codes active when the link check does not answer', async () => {
     await addCode('goodone')
     services.risk = () => new Response('', { status: 500 })
     await runHourly(env, NOW)
     expect((await codeRow('goodone')).status).toBe('active')
-    expect(await checked()).toBe(0)
   })
 
   it('checks the 40 oldest first, then the next 40', async () => {
@@ -91,14 +90,16 @@ describe('hourly job', () => {
     expect(alerts()).toHaveLength(1)
   })
 
-  it('tries unanswered links again, and moves past links that cannot be checked', async () => {
-    await addCode('goodone', { url: 'https://good.com/' })
-    await addCode('timeout', { url: 'https://slow.com/' })
-    await addCode('strange', { url: 'https://odd.com/' })
-    services.risk = (uri) => uri.includes('good') ? SAFE() : new Response('', { status: uri.includes('slow') ? 429 : 400 })
+  it('does not let links that never answer stop the other checks', async () => {
+    const early = { url: 'https://slow.com/', checked_at: '2025-01-01T00:00:00.000Z' }
+    for (let i = 0; i < 40; i++) await addCode(`slow${String(i).padStart(3, '0')}`, early)
+    await addCode('badcode', { url: 'https://bad.com/' })
+    services.risk = (name) => name.includes('slow') ? new Response('', { status: 429 }) : UNSAFE()
     await runHourly(env, NOW)
-    expect(await checked()).toBe(2)
-    expect((await codeRow('timeout')).checked_at).not.toBe(NOW.toISOString())
+    expect((await codeRow('badcode')).status).toBe('active')
+    await runHourly(env, new Date(NOW.getTime() + 3600_000))
+    expect((await codeRow('badcode')).status).toBe('blocked')
+    expect((await codeRow('slow000')).status).toBe('active')
   })
 
   it('stays within the free plan limit of 50 queries', async () => {

@@ -38,7 +38,9 @@ describe('saving fixed codes', () => {
     expect((await save()).status).toBe(201)
     expect(await rows()).toHaveLength(1)
     await save(WIFI, other)
-    expect(await rows()).toHaveLength(2)
+    const [a, b] = await rows()
+    // A leaked database must not show that two people saved the same thing.
+    expect(a.content_hash).not.toBe(b.content_hash)
   })
 
   it("hides and protects other people's codes", async () => {
