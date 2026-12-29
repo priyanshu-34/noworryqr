@@ -142,7 +142,7 @@ test('works with the keyboard alone', async ({ page }) => {
 
 test('fits a 360 px wide phone', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 740 })
-  const paths = ['/', '/report', '/qr-code-stopped-working', '/do-qr-codes-expire', '/free-qr-code-plans-compared', '/about', '/privacy', '/terms', '/login?next=/codes']
+  const paths = ['/', '/report', '/will-this-qr-code-die', '/qr-code-stopped-working', '/do-qr-codes-expire', '/free-qr-code-plans-compared', '/about', '/privacy', '/terms', '/login?next=/codes']
   for (const path of paths) {
     await page.goto(path)
     expect(await page.evaluate(() => document.documentElement.scrollWidth), path).toBe(360)

@@ -14,6 +14,8 @@ const SHORTENERS = [
 
 const within = (host: string, domains: string[]) => domains.some((d) => host === d || host.endsWith(`.${d}`))
 
+export const isShortener = (host: string) => within(host, SHORTENERS)
+
 /** Checks that text is a normal web link, and adds https:// when it is missing. */
 export function parseLink(input: string): LinkResult {
   let text = input.trim()
@@ -41,6 +43,6 @@ export function normalizeLink(input: string, ownHosts: string[]): LinkResult {
   const host = new URL(result.url).hostname.replace(/\.$/, '')
   if (/^\[|^[\d.]+$/.test(host)) return { ok: false, reason: 'invalid' } // an IP address
   if (within(host, ownHosts)) return { ok: false, reason: 'own' }
-  if (within(host, SHORTENERS)) return { ok: false, reason: 'shortener' }
+  if (isShortener(host)) return { ok: false, reason: 'shortener' }
   return result
 }

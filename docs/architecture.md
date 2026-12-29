@@ -21,6 +21,10 @@ One Cloudflare Worker serves two domains, and one D1 (SQLite) database stores ev
 
 **Designs.** Colours and logos never leave the browser, so My codes shows plain codes.
 
+**Scan test and checker.** The browser reads codes with `jsQR`, in its own file `public/reader.js`, which loads only when needed. The scan test reads each new code twice: clearly, then small and blurred. The checker at `/will-this-qr-code-die` reads a photo and looks only at the text. It never opens the link, and nothing is sent to us. To add a known link company, edit the list in `src/lib/links.ts`, which also blocks that company for editable codes.
+
+**Print sheet.** The page adds the codes in a hidden element that only shows in print. Sizes are in `src/lib/print.ts` and `public/style.css`, and both must match.
+
 To add another fixed type, write its text format in `src/lib/payloads.ts`, add its fields to `src/views/home.tsx`, add it to `LOCAL` in `src/client/make-page.ts`, and allow it in `src/services/saved.ts` and `src/routes/saved.ts`.
 
 ## Limits

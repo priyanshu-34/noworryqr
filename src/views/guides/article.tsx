@@ -4,9 +4,9 @@ import { Layout } from '../layout'
 
 export const UPDATED = '29 December 2026'
 
-export function Article({ env, path, title, description, children }: { env: Env; path: string; title: string; description: string; children?: Child }) {
+export function Article({ env, path, title, description, scripts, children }: { env: Env; path: string; title: string; description: string; scripts?: boolean; children?: Child }) {
   return (
-    <Layout env={env} path={path} title={`${title} | ${env.APP_NAME}`} description={description}>
+    <Layout env={env} path={path} title={`${title} | ${env.APP_NAME}`} description={description} scripts={scripts}>
       <article class="text">
         <h1>{title}</h1>
         {children}

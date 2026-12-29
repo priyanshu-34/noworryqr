@@ -4,6 +4,7 @@ node_modules/
 !.dev.vars.example
 .env*
 public/app.js
+public/reader.js
 test-results/
 playwright-report/
 *.sqlite

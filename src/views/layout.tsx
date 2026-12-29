@@ -18,6 +18,7 @@ type Props = {
 }
 
 export const SITE_LINKS: [string, string][] = [
+  ['/will-this-qr-code-die', 'Check a QR code'],
   ['/qr-code-stopped-working', 'QR code stopped working?'],
   ['/do-qr-codes-expire', 'Do QR codes expire?'],
   ['/free-qr-code-plans-compared', 'Free plans compared'],

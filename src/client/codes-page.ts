@@ -1,6 +1,7 @@
 import { normalizeLink } from '../lib/links'
 import { api, errorText } from './api'
 import { $ } from './dom'
+import { printer } from './print'
 import { draw } from './qr'
 
 export function codesPage(items: NodeListOf<HTMLElement>) {
@@ -8,12 +9,14 @@ export function codesPage(items: NodeListOf<HTMLElement>) {
   const remove = $<HTMLDialogElement>('#delete')
   const url = $<HTMLInputElement>('#url')
   const name = $<HTMLInputElement>('#name')
+  const openPrint = printer()
   let path = ''
 
   for (const item of items) {
     const data = item.dataset
     if (data.text) void draw(data.text, $('img', item), $('[data-png]', item), $('[data-svg]', item))
 
+    item.querySelector('[data-print]')?.addEventListener('click', () => openPrint($('[data-svg]', item)))
     item.querySelector('[data-edit]')?.addEventListener('click', () => {
       path = data.path!
       url.value = data.url!

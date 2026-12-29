@@ -2,11 +2,19 @@ import { normalizeLink, parseLink } from '../lib/links'
 import { contact, scansWell, whatsapp, wifi } from '../lib/payloads'
 import { api, errorText } from './api'
 import { $ } from './dom'
+import { printer } from './print'
 import { draw, readLogo } from './qr'
+import { testScan } from './scan'
 import { getToken, resetCheck, startCheck } from './turnstile'
 
 /** Without "after", the page offers to sign in and keep the code. "save" is set on fixed codes. */
 type Shown = { text: string; label: string; after?: string; save?: { kind: string; title: string } }
+
+const SCAN_TEST = {
+  good: 'Scan test passed. Still try one print with your phone.',
+  hard: 'Scan test: this code may be hard to read from far away. Print it larger, or use less text, no logo or stronger colours.',
+  fails: 'Scan test failed. Phones may not read this code. Use a dark code on a light background, or remove the logo.',
+}
 
 class FieldError extends Error {
   constructor(reason: string, readonly field: string) {
@@ -52,6 +60,7 @@ export function makePage(form: HTMLFormElement) {
 
   let shown: Shown | undefined
   let logo: string | undefined
+  let testTimer: ReturnType<typeof setTimeout> | undefined
 
   async function show(next: Shown) {
     await draw(next.text, $('#qr'), $('#png'), $('#svg'), { dark: value('dark'), light: value('light'), logo })
@@ -63,7 +72,23 @@ export function makePage(form: HTMLFormElement) {
     $('#sample').hidden = true
     $('#qr').hidden = false
     $('#ready').hidden = false
+    clearTimeout(testTimer)
+    $('#scan-test').textContent = ''
+    // Waits until someone stops dragging a colour.
+    testTimer = setTimeout(() => void test(next).catch(() => {}), 300)
   }
+
+  async function test({ text }: Shown) {
+    const src = $<HTMLImageElement>('#qr').src
+    let result = await testScan($('#qr'), text)
+    // Our reader is better with weak colours than many phones are.
+    if (result === 'good' && !scansWell(value('dark'), value('light'))) result = 'hard'
+    if ($<HTMLImageElement>('#qr').src !== src) return
+    $('#scan-test').textContent = SCAN_TEST[result]
+    $('#scan-test').dataset.result = result
+  }
+  const openPrint = printer()
+  $('#print-code').addEventListener('click', () => openPrint($('#svg')))
 
   /** The code on screen stays usable when saving fails. */
   async function save(code: Shown) {

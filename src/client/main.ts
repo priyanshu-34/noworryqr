@@ -1,3 +1,4 @@
+import { checkerPage } from './checker'
 import { codesPage } from './codes-page'
 import { makePage } from './make-page'
 
@@ -10,5 +11,7 @@ if (document.body.dataset.user) localStorage.removeItem('lastCode')
 
 const form = document.querySelector<HTMLFormElement>('#make')
 if (form) makePage(form)
+const checker = document.querySelector<HTMLElement>('#checker')
+if (checker) checkerPage(checker)
 const items = document.querySelectorAll<HTMLElement>('.codes > li')
 if (items.length) codesPage(items)

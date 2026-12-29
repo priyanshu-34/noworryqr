@@ -4,6 +4,7 @@ import type { User } from '../db/users'
 import type { Saved } from '../services/saved'
 import { Icon } from './icons'
 import { Layout, page } from './layout'
+import { PrintDialog } from './print-dialog'
 
 /** One bar for each day. SVG attributes set the heights, because our security rules block inline styles. */
 function Week({ counts }: { counts: number[] }) {
@@ -51,6 +52,7 @@ export function codesPage(env: Env, user: User, codes: (ListedCode & { week: num
                     {i < max && <button data-edit>Edit link</button>}
                     <a class="button quiet" data-png download={`${code.id}.png`}><Icon name="download" />PNG</a>
                     <a class="button quiet" data-svg download={`${code.id}.svg`}><Icon name="download" />SVG</a>
+                    <button class="quiet" data-print>Print</button>
                     <button class="link bad" data-delete>Delete</button>
                   </div>
                 </div>
@@ -79,6 +81,7 @@ export function codesPage(env: Env, user: User, codes: (ListedCode & { week: num
                       <div class="row">
                         {content && <a class="button quiet" data-png download={`${content.kind}-qr-code.png`}><Icon name="download" />PNG</a>}
                         {content && <a class="button quiet" data-svg download={`${content.kind}-qr-code.svg`}><Icon name="download" />SVG</a>}
+                        {content && <button class="quiet" data-print>Print</button>}
                         <button class="link bad" data-delete>Delete</button>
                       </div>
                     </div>
@@ -100,6 +103,7 @@ export function codesPage(env: Env, user: User, codes: (ListedCode & { week: num
           <div class="row"><button type="submit">Save</button><button type="button" class="quiet" data-close>Cancel</button></div>
         </form>
       </dialog>
+      <PrintDialog />
       <dialog id="delete" aria-labelledby="delete-title">
         <h2 id="delete-title">Delete this code?</h2>
         <p data-for="editable">Anyone who scans this printed code will see an error. This cannot be undone.</p>

@@ -12,6 +12,7 @@ export const stoppedWorking = (env: Env) => (
       <li><b>You see a different domain:</b> it is an editable code that depends on the company that owns that domain. Sign in there and check whether your plan or trial ended.</li>
       <li><b>No address appears:</b> the print is the problem. The code may be too small, too shiny, damaged, or missing its white border.</li>
     </ol>
+    <p>Not sure? <a href="/will-this-qr-code-die">Upload a picture of the code</a> and we will tell you what it depends on.</p>
     <h2>Can it be saved?</h2>
     <p><b>If your plan ended:</b> only the company that owns the short link can switch it on again. That usually means paying them. Neither we nor any other tool can revive it.</p>
     <p><b>If the page moved:</b> on an editable code, change the link in the tool that made it. On a fixed code, forward the old address to the new page on your website.</p>

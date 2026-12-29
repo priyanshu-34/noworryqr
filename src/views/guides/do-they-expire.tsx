@@ -17,7 +17,7 @@ export const doTheyExpire = (env: Env) => (
     <h2>Do free QR codes expire?</h2>
     <p>Free fixed codes do not. Free editable codes often do, because many tools offer them only as a trial. Some also stop after a number of scans. We list what several tools say in <a href="/free-qr-code-plans-compared">free plans compared</a>.</p>
     <h2>How do I know which type I have?</h2>
-    <p>Point your phone camera at the code and read the address without opening it. Your own website means fixed. Any other domain means editable.</p>
+    <p>Point your phone camera at the code and read the address without opening it. Your own website means fixed. Any other domain means editable. You can also <a href="/will-this-qr-code-die">upload a picture of the code</a> to check it.</p>
     <h2>Do codes made here expire?</h2>
     <p>No. An editable code from {env.APP_NAME} stops only if you delete it or its link is unsafe. Like every editable code, it needs the service behind it to be running. If you want a code that depends on nobody, <a href="/">make a fixed one</a>.</p>
   </Article>

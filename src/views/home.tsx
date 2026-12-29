@@ -2,6 +2,7 @@ import { type Env, limit } from '../config/env'
 import type { User } from '../db/users'
 import { Icon } from './icons'
 import { Layout, page } from './layout'
+import { PrintDialog } from './print-dialog'
 
 function LoginDialog() {
   return (
@@ -136,9 +137,11 @@ export function homePage(env: Env, user: User | null) {
           <p id="holds" aria-live="polite">Your code appears here</p>
           <Design />
           <div id="ready" hidden>
+            <p id="scan-test" role="status"></p>
             <div class="row">
               <a class="button" id="png" download="qr-code.png" aria-label="Download PNG"><Icon name="download" />Download PNG</a>
               <a class="button quiet" id="svg" download="qr-code.svg" aria-label="Download SVG">SVG</a>
+              <button type="button" class="quiet" id="print-code">Print</button>
             </div>
             <p id="after"></p>
             <p id="claim" hidden><a href="/login?next=/codes">Sign in</a> to edit this code later. Without an account, this code keeps working but cannot be changed.</p>
@@ -157,7 +160,7 @@ export function homePage(env: Env, user: User | null) {
         <h2>Questions</h2>
         <details>
           <summary>Why do printed QR codes stop working?</summary>
-          <p>Many free tools put their own short link inside your code. When the trial ends, they can switch that link off, and every card, menu and poster you printed stops working. <a href="/qr-code-stopped-working">See how to check yours</a>.</p>
+          <p>Many free tools put their own short link inside your code. When the trial ends, they can switch that link off, and every card, menu and poster you printed stops working. <a href="/qr-code-stopped-working">See why</a>, or <a href="/will-this-qr-code-die">check your code</a>.</p>
         </details>
         <details>
           <summary>Editable or fixed, which should I choose?</summary>
@@ -170,6 +173,7 @@ export function homePage(env: Env, user: User | null) {
         </details>
       </section>
       <LoginDialog />
+      <PrintDialog />
     </Layout>,
   )
 }
