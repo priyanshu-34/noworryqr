@@ -7,6 +7,7 @@ export type Env = {
   SOURCE_URL: string
   MAKER: string
   MAX_CODES: string
+  MAX_SAVED: string
   GOOGLE_CLIENT_ID: string
   GOOGLE_AUTH_URL: string
   GOOGLE_TOKEN_URL: string
@@ -19,6 +20,7 @@ export type Env = {
   GOOGLE_CLIENT_SECRET: string
   TURNSTILE_SECRET: string
   SESSION_KEY: string
+  CONTENT_KEY: string
   IP_HASH_KEY: string
   ALERT_WEBHOOK: string
   ANON_CODES_PER_DAY: string

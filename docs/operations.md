@@ -19,7 +19,7 @@ Codes made there stop working when the test version is removed, so never print t
 
 | Name | Value |
 |---|---|
-| `SESSION_KEY`, `IP_HASH_KEY` | Two different values from `openssl rand -hex 32` |
+| `SESSION_KEY`, `IP_HASH_KEY`, `CONTENT_KEY` | Three different values from `openssl rand -hex 32`. Keep a private copy of `CONTENT_KEY`, because saved fixed codes cannot be read without it. Never store it with the database backup. |
 | `GOOGLE_CLIENT_SECRET`, `TURNSTILE_SECRET` | From steps 3 and 4 |
 | `ALERT_WEBHOOK` | A Slack or Discord webhook address |
 | `ANON_CODES_PER_DAY` | Codes without login, per IP address |
@@ -57,10 +57,10 @@ npx wrangler d1 execute DB --env production --remote --command "UPDATE codes SET
 
 ## Delete an account
 
-Check that the request came from the account's email address. This turns off the user's codes, removes their links, and deletes the user.
+Check that the request came from the account's email address. This turns off the user's codes, removes their links and saved codes, and deletes the user.
 
 ```bash
-npx wrangler d1 execute DB --env production --remote --command "UPDATE codes SET status = 'deleted', url = '', name = '', user_id = NULL WHERE user_id = (SELECT id FROM users WHERE email = 'person@example.com'); DELETE FROM users WHERE email = 'person@example.com'"
+npx wrangler d1 execute DB --env production --remote --command "UPDATE codes SET status = 'deleted', url = '', name = '', user_id = NULL WHERE user_id = (SELECT id FROM users WHERE email = 'person@example.com'); DELETE FROM saved_codes WHERE user_id = (SELECT id FROM users WHERE email = 'person@example.com'); DELETE FROM users WHERE email = 'person@example.com'"
 ```
 
 ## Back up every week
@@ -75,4 +75,4 @@ Move the file to private, encrypted storage outside GitHub and Cloudflare. It co
 
 ## If a secret leaks
 
-Replace it at its source first, then run `npx wrangler secret put <NAME> --env production`. Removing the commit is not enough. A new `SESSION_KEY` signs everyone out, which is safe.
+Replace it at its source first, then run `npx wrangler secret put <NAME> --env production`. Removing the commit is not enough. A new `SESSION_KEY` signs everyone out, which is safe. A new `CONTENT_KEY` makes every saved fixed code unreadable, though printed ones keep working.

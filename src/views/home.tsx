@@ -19,7 +19,8 @@ function LoginDialog() {
 }
 
 // These fields have no "name", so a WiFi password can never end up in a web address.
-function LocalFields() {
+function LocalFields({ signedIn }: { signedIn: boolean }) {
+  const kept = 'saved in your account, and encrypted in our database.'
   return (
     <>
       <div data-kind="wifi" hidden>
@@ -31,7 +32,7 @@ function LocalFields() {
         </div>
         <label class="check"><input id="open" type="checkbox" /> This network has no password</label>
         <label class="check"><input id="hidden-network" type="checkbox" /> This network is hidden</label>
-        <p class="soft">Anyone who scans this code can join. Your WiFi details stay in your browser and are never sent to us.</p>
+        <p class="soft">Anyone who scans this code can join. {signedIn ? `Your WiFi details are ${kept}` : 'Your WiFi details stay in your browser and are never sent to us.'}</p>
       </div>
       <div data-kind="contact" hidden>
         <div class="pair">
@@ -46,14 +47,14 @@ function LocalFields() {
         <input id="company" type="text" autocomplete="organization" maxlength={120} />
         <label for="website">Website <span class="soft">(optional)</span></label>
         <input id="website" type="text" inputmode="url" autocomplete="url" autocapitalize="none" spellcheck={false} maxlength={300} aria-describedby="message" />
-        <p class="soft">These details stay in your browser and are never sent to us.</p>
+        <p class="soft">{signedIn ? `These details are ${kept}` : 'These details stay in your browser and are never sent to us.'}</p>
       </div>
       <div data-kind="whatsapp" hidden>
         <label for="wa-phone">WhatsApp number, with country code</label>
         <input id="wa-phone" type="tel" autocomplete="tel" maxlength={40} placeholder="+91 98765 43210" aria-describedby="message" />
         <label for="wa-message">First message <span class="soft">(optional)</span></label>
         <textarea id="wa-message" rows={2} maxlength={300} placeholder="Hi, I would like to book a table"></textarea>
-        <p class="soft">The number and message stay in your browser and are never sent to us.</p>
+        <p class="soft">{signedIn ? `The number and message are ${kept}` : 'The number and message stay in your browser and are never sent to us.'}</p>
       </div>
     </>
   )
@@ -123,7 +124,7 @@ export function homePage(env: Env, user: User | null) {
                 <input id="name" name="name" type="text" maxlength={80} placeholder="Summer menu" />
               </div>
             </div>
-            <LocalFields />
+            <LocalFields signedIn={!!user} />
             <div id="check"></div>
             <p id="message" class="error" role="alert"></p>
             <button type="submit">Create QR code</button>

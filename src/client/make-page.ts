@@ -5,8 +5,8 @@ import { $ } from './dom'
 import { draw, readLogo } from './qr'
 import { getToken, resetCheck, startCheck } from './turnstile'
 
-/** Without "after", the page offers to sign in and keep the code. */
-type Shown = { text: string; label: string; after?: string }
+/** Without "after", the page offers to sign in and keep the code. "save" is set on fixed codes. */
+type Shown = { text: string; label: string; after?: string; save?: { kind: string; title: string } }
 
 class FieldError extends Error {
   constructor(reason: string, readonly field: string) {
@@ -19,12 +19,12 @@ const FIXED = 'It works without us, but it cannot be changed.'
 const input = (id: string) => $<HTMLInputElement>(`#${id}`)
 const value = (id: string) => input(id).value
 
-/** Codes that are made in the browser only. What people type here is never sent to us or stored. */
+/** Codes that are made in the browser. What people type here is sent to us only when they are signed in, to save it. */
 const LOCAL: Record<string, () => Shown> = {
   wifi() {
     const result = wifi({ ssid: value('ssid'), password: value('password'), open: input('open').checked, hidden: input('hidden-network').checked })
     if (!result.ok) throw new FieldError(result.reason, result.field)
-    return { text: result.text, label: `the WiFi network ${value('ssid')}`, after: `${FIXED} If the WiFi name or password changes, make a new code.` }
+    return { text: result.text, label: `the WiFi network ${value('ssid')}`, after: `${FIXED} If the WiFi name or password changes, make a new code.`, save: { kind: 'wifi', title: value('ssid') } }
   },
   contact() {
     const result = contact({
@@ -32,12 +32,13 @@ const LOCAL: Record<string, () => Shown> = {
       phone: value('phone'), email: value('email'), website: value('website'),
     })
     if (!result.ok) throw new FieldError(result.reason, result.field)
-    return { text: result.text, label: `the contact ${`${value('first')} ${value('last')}`.trim()}`, after: FIXED }
+    const title = `${value('first')} ${value('last')}`.trim()
+    return { text: result.text, label: `the contact ${title}`, after: FIXED, save: { kind: 'contact', title } }
   },
   whatsapp() {
     const result = whatsapp({ phone: value('wa-phone'), message: value('wa-message') })
     if (!result.ok) throw new FieldError(result.reason, result.field)
-    return { text: result.text, label: `a WhatsApp chat with ${value('wa-phone').trim()}`, after: FIXED }
+    return { text: result.text, label: `a WhatsApp chat with ${value('wa-phone').trim()}`, after: FIXED, save: { kind: 'whatsapp', title: value('wa-phone') } }
   },
 }
 
@@ -64,10 +65,18 @@ export function makePage(form: HTMLFormElement) {
     $('#ready').hidden = false
   }
 
+  /** The code on screen stays usable when saving fails. */
+  async function save(code: Shown) {
+    const note = await api('POST', '/api/saved', { ...code.save, text: code.text })
+      .then(() => 'Saved in My codes.', (error: Error) => `This code works, but it was not saved in My codes. ${errorText(error.message)}`)
+    code.after += ` ${note}`
+    if (shown === code) $('#after').textContent = code.after!
+  }
+
   async function makeLink(): Promise<Shown> {
     const link = editable() ? normalizeLink(url.value, []) : parseLink(url.value)
     if (!link.ok) throw new FieldError(link.reason, 'url')
-    if (!editable()) return { text: link.url, label: link.url, after: `This code holds your link directly. ${FIXED}` }
+    if (!editable()) return { text: link.url, label: link.url, after: `This code holds your link directly. ${FIXED}`, save: { kind: 'link', title: link.url } }
     button.textContent = 'Creating…'
     const botToken = await getToken(form)
     const code = await api('POST', '/api/codes', { url: link.url, name: name.value, botToken }).finally(resetCheck)
@@ -94,8 +103,10 @@ export function makePage(form: HTMLFormElement) {
     form.querySelectorAll('[aria-invalid]').forEach((field) => field.removeAttribute('aria-invalid'))
     try {
       const make = LOCAL[chosen('kind')] ?? makeLink
-      await show(await make())
+      const made = await make()
+      await show(made)
       if (innerWidth <= 860) $('#result').scrollIntoView({ block: 'start' })
+      if (signedIn && made.save) await save(made)
     } catch (error) {
       const code = (error as Error).message
       if (code === 'login_required') {

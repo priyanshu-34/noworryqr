@@ -5,6 +5,7 @@ import { auth } from './routes/auth'
 import { codes } from './routes/codes'
 import { pages } from './routes/pages'
 import { report } from './routes/report'
+import { saved } from './routes/saved'
 import { messagePage } from './views/message'
 
 /** The main site. */
@@ -15,6 +16,7 @@ app.route('/', pages)
 app.route('/', auth)
 app.route('/', report)
 app.route('/api/codes', codes)
+app.route('/api/saved', saved)
 
 app.onError((error, c) => {
   console.error(error)

@@ -9,6 +9,7 @@ const ERRORS: Record<string, string> = {
   bot: 'The bot check did not pass. Please try again.',
   too_many: 'That is a lot of changes in a short time. Please try again later.',
   limit: 'You have used all your free editable codes. Delete one to make another.',
+  saved_full: 'Your account is full. Delete a fixed code in My codes to save another.',
   login_required: 'Please sign in again.',
   not_found: 'This code no longer exists. Reload the page.',
   wifi_name: 'Type the WiFi name exactly as it appears on a phone. The limit is 32 characters, or fewer in some languages.',

@@ -1,6 +1,7 @@
 import { type Env, origin } from '../config/env'
 import type { ListedCode } from '../db/codes'
 import type { User } from '../db/users'
+import type { Saved } from '../services/saved'
 import { Icon } from './icons'
 import { Layout, page } from './layout'
 
@@ -17,7 +18,9 @@ function Week({ counts }: { counts: number[] }) {
   )
 }
 
-export function codesPage(env: Env, user: User, codes: (ListedCode & { week: number[] })[], max: number) {
+const KIND = { link: 'Link', wifi: 'WiFi', contact: 'Contact', whatsapp: 'WhatsApp' }
+
+export function codesPage(env: Env, user: User, codes: (ListedCode & { week: number[] })[], saved: Saved[], max: number) {
   const day = (iso: string) => new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })
   return page(
     <Layout env={env} user={user} current="/codes" scripts title={`My codes | ${env.APP_NAME}`} description="Your QR codes">
@@ -27,16 +30,16 @@ export function codesPage(env: Env, user: User, codes: (ListedCode & { week: num
             <h1>My codes</h1>
             <p class="soft">{codes.length} of {max} free editable codes used. Signed in as {user.email}.</p>
           </div>
-          {codes.length < max && <a class="button" href="/"><Icon name="plus" />New QR code</a>}
+          <a class="button" href="/"><Icon name="plus" />New QR code</a>
         </div>
         <p id="message" class="error" role="alert"></p>
-        {codes.length === 0 && <p>You have no codes yet.</p>}
+        {codes.length + saved.length === 0 && <p>You have no codes yet.</p>}
         <ul class="codes">
           {codes.map((code, i) => {
             const shortUrl = `${origin(env.SHORT_HOST)}/${code.id}`
             const name = code.name || 'Untitled code'
             return (
-              <li data-id={code.id} data-short={shortUrl} data-url={code.url} data-name={code.name}>
+              <li data-path={`/api/codes/${code.id}`} data-text={shortUrl} data-url={code.url} data-name={code.name}>
                 <img alt={`QR code for ${name}`} width="132" height="132" />
                 <div>
                   <h2>{name}</h2>
@@ -60,6 +63,31 @@ export function codesPage(env: Env, user: User, codes: (ListedCode & { week: num
             )
           })}
         </ul>
+        {saved.length > 0 && (
+          <>
+            <h2>Fixed codes</h2>
+            <p class="soft">These cannot be edited or counted. They work without us.</p>
+            <ul class="codes">
+              {saved.map(({ id, created_at, content }) => {
+                const title = content ? content.title || `${KIND[content.kind]} code` : 'This saved code cannot be opened'
+                return (
+                  <li data-path={`/api/saved/${id}`} data-text={content?.text} data-fixed>
+                    {content ? <img alt={`QR code for ${title}`} width="132" height="132" /> : <div></div>}
+                    <div>
+                      <h3>{title}</h3>
+                      <p class="soft">{content && `${KIND[content.kind]} · `}Made {day(created_at)}</p>
+                      <div class="row">
+                        {content && <a class="button quiet" data-png download={`${content.kind}-qr-code.png`}><Icon name="download" />PNG</a>}
+                        {content && <a class="button quiet" data-svg download={`${content.kind}-qr-code.svg`}><Icon name="download" />SVG</a>}
+                        <button class="link bad" data-delete>Delete</button>
+                      </div>
+                    </div>
+                  </li>
+                )
+              })}
+            </ul>
+          </>
+        )}
       </section>
       <dialog id="edit" aria-labelledby="edit-title">
         <form novalidate>
@@ -74,7 +102,8 @@ export function codesPage(env: Env, user: User, codes: (ListedCode & { week: num
       </dialog>
       <dialog id="delete" aria-labelledby="delete-title">
         <h2 id="delete-title">Delete this code?</h2>
-        <p>Anyone who scans this printed code will see an error. This cannot be undone.</p>
+        <p data-for="editable">Anyone who scans this printed code will see an error. This cannot be undone.</p>
+        <p data-for="fixed">Printed copies keep working. This removes it from your account, and cannot be undone.</p>
         <p class="error" role="alert"></p>
         <div class="row"><button class="danger" data-confirm>Delete code</button><button class="quiet" data-close>Keep it</button></div>
       </dialog>

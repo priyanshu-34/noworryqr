@@ -156,3 +156,38 @@ test('every type fits a 360 px wide phone', async ({ page }) => {
     await page.screenshot({ path: `test-results/phone-${kind}.png` })
   }
 })
+
+test('signed in, a fixed code is saved in My codes, and a failed save still gives the code', async ({ page }) => {
+  await page.goto('/login?next=/codes')
+  await expect(page.getByRole('heading', { name: 'My codes' })).toBeVisible()
+  await page.evaluate(async () => {
+    for (const item of document.querySelectorAll<HTMLElement>('.codes > li')) await fetch(item.dataset.path!, { method: 'DELETE' })
+  })
+  await page.goto('/')
+  await pick(page, 'WiFi')
+  await expect(page.getByText('Your WiFi details are saved in your account')).toBeVisible()
+  await page.getByLabel('WiFi name').fill('Cafe')
+  await page.getByLabel('WiFi password').fill('espresso1')
+  await submit(page)
+  await expect(page.locator('#after')).toContainText('Saved in My codes.')
+  await page.getByRole('button', { name: 'Blue' }).click()
+  await expect(page.locator('#after')).toContainText('Saved in My codes.')
+
+  await page.route('**/api/saved', (route) => route.fulfill({ status: 500, body: '{}' }))
+  await page.getByLabel('WiFi name').fill('Other')
+  await submit(page)
+  await expect(page.locator('#after')).toContainText('was not saved')
+  expect(decode(await download(page, 'PNG'))).toContain('S:Other')
+
+  await page.goto('/codes')
+  await expect(page.getByRole('heading', { name: 'Cafe' })).toBeVisible()
+  await expect(page.locator('.codes > li')).toHaveCount(1)
+  await expect(page.getByText('espresso1')).toHaveCount(0)
+  const [file] = await Promise.all([page.waitForEvent('download'), page.getByRole('link', { name: 'PNG' }).click()])
+  expect(decode(readFileSync(await file.path()))).toBe('WIFI:T:WPA;S:Cafe;P:espresso1;;')
+  await page.getByRole('button', { name: 'Delete' }).click()
+  await expect(page.getByText('Printed copies keep working.')).toBeVisible()
+  await expect(page.getByText('will see an error')).toBeHidden()
+  await page.getByRole('button', { name: 'Delete code' }).click()
+  await expect(page.getByText('You have no codes yet.')).toBeVisible()
+})

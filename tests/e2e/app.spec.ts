@@ -24,7 +24,7 @@ async function signIn(page: Page) {
   await page.goto('/login?next=/codes')
   await expect(page.getByRole('heading', { name: 'My codes' })).toBeVisible()
   await page.evaluate(async () => {
-    for (const code of await (await fetch('/api/codes')).json()) await fetch(`/api/codes/${code.id}`, { method: 'DELETE' })
+    for (const item of document.querySelectorAll<HTMLElement>('.codes > li')) await fetch(item.dataset.path!, { method: 'DELETE' })
   })
   await page.reload()
 }

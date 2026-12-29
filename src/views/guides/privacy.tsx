@@ -11,7 +11,8 @@ export const privacy = (env: Env) => (
       <li>We store the link, its optional name and the dates it was made and changed.</li>
       <li>We store a scrambled form of your IP address for up to 24 hours, to stop mass creation. The same is done when you send a report.</li>
       <li>We store what you write in a report for up to 90 days.</li>
-      <li>Fixed codes are drawn in your browser. Their links, WiFi details, contacts, WhatsApp numbers and messages are never sent to us.</li>
+      <li>Fixed codes are drawn in your browser. If you are not signed in, their links, WiFi details, contacts, WhatsApp numbers and messages are never sent to us.</li>
+      <li>If you are signed in, we save your fixed codes in your account until you delete them. That includes WiFi passwords and contact details. They are encrypted in our database.</li>
       <li>Colours and logos also stay in your browser. We do not save them.</li>
     </ul>
     <h2>When you sign in</h2>
@@ -29,6 +30,6 @@ export const privacy = (env: Env) => (
       <li><b>Google</b> handles sign in.</li>
     </ul>
     <h2>Deleting your data</h2>
-    <p>Deleting a code turns it off for good and removes its link and name. We keep its ID and scan counts, so the ID is never given to anyone else. To delete your account and links, email {env.CONTACT_EMAIL} from the address you signed in with.</p>
+    <p>Deleting a code turns it off for good and removes its link and name. We keep its ID and scan counts, so the ID is never given to anyone else. Deleting a saved fixed code removes it completely. To delete your account, links and saved codes, email {env.CONTACT_EMAIL} from the address you signed in with.</p>
   </Article>
 )

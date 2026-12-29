@@ -10,5 +10,5 @@ if (document.body.dataset.user) localStorage.removeItem('lastCode')
 
 const form = document.querySelector<HTMLFormElement>('#make')
 if (form) makePage(form)
-const list = document.querySelector<HTMLElement>('.codes')
-if (list) codesPage(list)
+const items = document.querySelectorAll<HTMLElement>('.codes > li')
+if (items.length) codesPage(items)

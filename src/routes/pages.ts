@@ -4,6 +4,7 @@ import { limit } from '../config/env'
 import { listCodes } from '../db/codes'
 import { recentScans } from '../db/scans'
 import { lastDays } from '../lib/time'
+import { savedCodes } from '../services/saved'
 import { currentUser } from '../services/session'
 import { codesPage } from '../views/codes'
 import { guides } from '../views/guides'
@@ -17,9 +18,11 @@ pages.get('/codes', async (c) => {
   const user = await currentUser(c)
   if (!user) return c.redirect('/login?next=/codes')
   const days = lastDays(7)
-  const [codes, scans] = await Promise.all([listCodes(c.env.DB, user.id), recentScans(c.env.DB, user.id, days[0]!)])
+  const [codes, scans, saved] = await Promise.all([
+    listCodes(c.env.DB, user.id), recentScans(c.env.DB, user.id, days[0]!), savedCodes(c.env, user.id),
+  ])
   const week = (id: string) => days.map((day) => scans.get(id)?.get(day) ?? 0)
-  return c.html(codesPage(c.env, user, codes.map((code) => ({ ...code, week: week(code.id) })), limit(c.env, 'MAX_CODES')))
+  return c.html(codesPage(c.env, user, codes.map((code) => ({ ...code, week: week(code.id) })), saved, limit(c.env, 'MAX_CODES')))
 })
 
 for (const [path, render] of Object.entries(guides)) {

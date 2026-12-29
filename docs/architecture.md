@@ -17,9 +17,11 @@ One Cloudflare Worker serves two domains, and one D1 (SQLite) database stores ev
 
 **Every hour.** Delete expired limits and old reports, send alerts, and re-check the links that were checked longest ago.
 
-**Fixed codes and designs.** The browser does all of this, so WiFi passwords, contacts and logos never reach the server. Designs are not saved, so My codes shows plain codes.
+**Fixed codes.** The browser draws them. Without login, WiFi passwords and contacts never reach the server. With login, `POST /api/saved` keeps each new one in the account, encrypted with `CONTENT_KEY`. They do not count towards the 3 editable codes.
 
-To add another fixed type, write its text format in `src/lib/payloads.ts`, add its fields to `src/views/home.tsx`, and add it to `LOCAL` in `src/client/make-page.ts`.
+**Designs.** Colours and logos never leave the browser, so My codes shows plain codes.
+
+To add another fixed type, write its text format in `src/lib/payloads.ts`, add its fields to `src/views/home.tsx`, add it to `LOCAL` in `src/client/make-page.ts`, and allow it in `src/services/saved.ts` and `src/routes/saved.ts`.
 
 ## Folders
 
@@ -52,6 +54,7 @@ A route may use services, `db` and views. Services may use `db` and `lib`. `db` 
 
 - `users`: Google account number and email
 - `codes`: short ID, owner, link, status (`active`, `blocked`, `deleted`)
+- `saved_codes`: fixed codes of signed-in users, encrypted
 - `daily_scans`: one row per code per day, not one per scan
 - `reports`: what people reported, kept for 90 days
 - `limits`: counters that expire within two days, with hashed IP addresses
@@ -71,6 +74,7 @@ A route may use services, `db` and views. Services may use `db` and `lib`. `db` 
 ## Security
 
 - Sessions are signed with HMAC-SHA256 and expire after 7 days. One stolen session cannot be ended early. Changing `SESSION_KEY` ends all of them.
+- Saved fixed codes are encrypted with AES-GCM. This protects a leaked database or backup. It does not hide them from whoever runs the server.
 - Requests that change data must have our own `Origin`.
 - Pages allow no inline script, and all user text is escaped.
 - Fake services and Turnstile test keys are refused unless `APP_HOST` is localhost.

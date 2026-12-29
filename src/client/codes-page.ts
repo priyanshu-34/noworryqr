@@ -3,35 +3,38 @@ import { api, errorText } from './api'
 import { $ } from './dom'
 import { draw } from './qr'
 
-export function codesPage(list: HTMLElement) {
+export function codesPage(items: NodeListOf<HTMLElement>) {
   const edit = $<HTMLDialogElement>('#edit')
   const remove = $<HTMLDialogElement>('#delete')
   const url = $<HTMLInputElement>('#url')
   const name = $<HTMLInputElement>('#name')
-  let id = ''
+  let path = ''
 
-  for (const item of list.querySelectorAll<HTMLElement>('li')) {
+  for (const item of items) {
     const data = item.dataset
-    void draw(data.short!, $('img', item), $('[data-png]', item), $('[data-svg]', item))
+    if (data.text) void draw(data.text, $('img', item), $('[data-png]', item), $('[data-svg]', item))
 
     item.querySelector('[data-edit]')?.addEventListener('click', () => {
-      id = data.id!
+      path = data.path!
       url.value = data.url!
       name.value = data.name!
       $('.error', edit).textContent = ''
       edit.showModal()
     })
     $('[data-delete]', item).addEventListener('click', () => {
-      id = data.id!
+      path = data.path!
       $('.error', remove).textContent = ''
+      const fixed = 'fixed' in data
+      $('[data-for=editable]', remove).hidden = fixed
+      $('[data-for=fixed]', remove).hidden = !fixed
       remove.showModal()
     })
-    const details = $<HTMLDetailsElement>('details', item)
-    details.addEventListener('toggle', async () => {
+    const details = item.querySelector('details')
+    details?.addEventListener('toggle', async () => {
       const box = $('.days', details)
       if (!details.open || box.childElementCount) return
       try {
-        const days: { day: string; count: number }[] = await api('GET', `/api/codes/${data.id}/scans`)
+        const days: { day: string; count: number }[] = await api('GET', `${data.path}/scans`)
         const rows = days.map(({ day, count }) => {
           const row = document.createElement('p')
           row.textContent = `${new Date(day).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' })}: ${count}`
@@ -62,9 +65,9 @@ export function codesPage(list: HTMLElement) {
     void run(edit, button, async () => {
       const link = normalizeLink(url.value, [])
       if (!link.ok) throw new Error(link.reason)
-      await api('PATCH', `/api/codes/${id}`, { url: link.url, name: name.value })
+      await api('PATCH', path, { url: link.url, name: name.value })
     })
   })
   const confirm = $<HTMLButtonElement>('[data-confirm]', remove)
-  confirm.addEventListener('click', () => void run(remove, confirm, () => api('DELETE', `/api/codes/${id}`)))
+  confirm.addEventListener('click', () => void run(remove, confirm, () => api('DELETE', path)))
 }

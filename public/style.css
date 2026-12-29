@@ -143,7 +143,7 @@ th, td { padding: 11px 16px 11px 0; border-bottom: 1px solid var(--line); text-a
 .codes { display: grid; gap: 16px; margin: 0; padding: 0; list-style: none }
 .codes > li { display: grid; grid-template-columns: 132px minmax(0, 1fr) 190px; gap: 24px; margin: 0; padding: clamp(18px, 2.5vw, 26px); border: 1px solid var(--line); border-radius: 16px; background: var(--card) }
 .codes img { width: 132px; height: 132px; border: 1px solid var(--line); border-radius: 10px }
-.codes h2 { margin: 0 0 4px; font-size: 22px; overflow-wrap: anywhere }
+.codes h2, .codes h3 { margin: 0 0 4px; font-size: 22px; overflow-wrap: anywhere }
 .codes p { margin-bottom: 4px }
 .codes .soft { font-size: 15px }
 .codes .row { gap: 8px; margin-top: 14px }

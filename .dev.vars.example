@@ -1,5 +1,6 @@
 # Copy to .dev.vars for local use. These values work only on localhost.
 SESSION_KEY=local-only-session-key-change-me
+CONTENT_KEY=local-only-content-key-change-me
 IP_HASH_KEY=local-only-ip-hash-key-change-me
 GOOGLE_CLIENT_SECRET=local-only
 TURNSTILE_SECRET=1x0000000000000000000000000000000AA
