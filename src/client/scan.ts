@@ -31,8 +31,10 @@ export type ScanTest = 'good' | 'hard' | 'fails'
 
 /** Reads our own code twice: clearly, then small and blurred, like a camera that is far away. */
 export async function testScan(img: HTMLImageElement, text: string): Promise<ScanTest> {
-  await img.decode()
-  const picture = await createImageBitmap(img)
+  // A copy, because the picture on the page can change while we read.
+  const picture = new Image()
+  picture.src = img.src
+  await picture.decode()
   if ((await readAt(picture, 600, 0, false)) !== text) return 'fails'
   return (await readAt(picture, 260, 0.8, false)) === text ? 'good' : 'hard'
 }
