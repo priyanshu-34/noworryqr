@@ -35,6 +35,8 @@ export async function testScan(img: HTMLImageElement, text: string): Promise<Sca
   const picture = new Image()
   picture.src = img.src
   await picture.decode()
-  if ((await readAt(picture, 600, 0, false)) !== text) return 'fails'
-  return (await readAt(picture, 260, 0.8, false)) === text ? 'good' : 'hard'
+  // Sizes are widths, so a frame's extra height does not make the code smaller.
+  const tall = picture.height / picture.width
+  if ((await readAt(picture, 600 * tall, 0, false)) !== text) return 'fails'
+  return (await readAt(picture, 260 * tall, 0.8, false)) === text ? 'good' : 'hard'
 }

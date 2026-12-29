@@ -62,6 +62,7 @@ function LocalFields({ signedIn }: { signedIn: boolean }) {
 }
 
 const COLOURS = [['Black', '#000000'], ['Green', '#0a6b4b'], ['Blue', '#1d4e9e'], ['Red', '#a3262e'], ['Purple', '#5b3a9b']]
+const FRAME_WORDS = ['Scan me', 'Menu', 'Free WiFi']
 
 function Design() {
   return (
@@ -75,6 +76,12 @@ function Design() {
       <div class="row">
         <label class="button quiet upload"><Icon name="plus" /> Add logo<input id="logo" type="file" accept="image/png,image/jpeg,image/webp" /></label>
         <button type="button" class="link" id="remove-logo" hidden>Remove logo</button>
+      </div>
+      <label for="frame">Frame text <span class="soft">(optional)</span></label>
+      <input id="frame" type="text" maxlength={24} autocomplete="off" placeholder="Scan me" aria-describedby="design-message" />
+      <div class="words">
+        {FRAME_WORDS.map((words) => <button type="button" class="quiet" data-words={words}>{words}</button>)}
+        <button type="button" class="link" id="remove-frame" hidden>Remove frame</button>
       </div>
       <details>
         <summary>More colours</summary>
@@ -160,7 +167,6 @@ export function homePage(env: Env, user: User | null) {
         <h2>Coming soon</h2>
         <p class="soft">These are not ready yet. We are planning to add them next.</p>
         <ul class="soon">
-          <li><h3>Frames with text</h3><p>Add words such as "Scan me" or "Menu" around your code.</p></li>
           <li><h3>Saved designs</h3><p>Keep the colours and logo with each code in your account.</p></li>
           <li><h3>More types of code</h3><p>Email, phone, plain text, UPI payment and map location.</p></li>
           <li><h3>Many codes at once</h3><p>Upload a spreadsheet and get one code for each table or product.</p></li>
@@ -179,8 +185,8 @@ export function homePage(env: Env, user: User | null) {
           <p>WiFi, contact and WhatsApp codes are always fixed. If you change your WiFi password, make and print a new code.</p>
         </details>
         <details>
-          <summary>Can I use my own colours and logo?</summary>
-          <p>Yes, for free. Keep the code dark and the background light, and scan a test print with two phones before you print many.</p>
+          <summary>Can I use my own colours, logo and text?</summary>
+          <p>Yes, for free. You can also put a frame around the code with words such as "Scan me". Keep the code dark and the background light, and scan a test print with two phones before you print many.</p>
         </details>
       </section>
       <LoginDialog />

@@ -19,7 +19,7 @@ One Cloudflare Worker serves two domains, and one D1 (SQLite) database stores ev
 
 **Fixed codes.** The browser draws them. Without login, WiFi passwords and contacts never reach the server. With login, `POST /api/saved` keeps each new one in the account, encrypted with `CONTENT_KEY`. They do not count towards the 3 editable codes.
 
-**Designs.** Colours and logos never leave the browser, so My codes shows plain codes.
+**Designs.** Colours, logos and frame text never leave the browser, so My codes shows plain codes. Frame text is drawn as a picture in the SVG, so it looks the same in every print program and language.
 
 **Scan test and checker.** The browser reads codes with `jsQR`, in its own file `public/reader.js`, which loads only when needed. The scan test reads each new code twice: clearly, then small and blurred. The checker at `/will-this-qr-code-die` reads a photo and looks only at the text. It never opens the link, and nothing is sent to us. To add a known link company, edit the list in `src/lib/links.ts`, which also blocks that company for editable codes.
 

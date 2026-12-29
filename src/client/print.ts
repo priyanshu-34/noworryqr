@@ -7,9 +7,10 @@ export function printer() {
   const size = $<HTMLSelectElement>('#print-size')
   const copies = $<HTMLInputElement>('#print-copies')
   let picture = ''
+  let tall = 1
 
   const fillPage = () => {
-    copies.value = String(copiesPerPage(Number(size.value)))
+    copies.value = String(copiesPerPage(Number(size.value), tall))
     $('#print-fit').textContent = `${copies.value} fit on one A4 page.`
   }
   size.addEventListener('change', fillPage)
@@ -19,6 +20,7 @@ export function printer() {
     const sheet = document.createElement('div')
     sheet.id = 'sheet'
     sheet.style.setProperty('--size', `${size.value}cm`)
+    sheet.style.setProperty('--tall', String(tall))
     const count = Math.min(500, Math.max(1, Math.floor(Number(copies.value)) || 1))
     const images = Array.from({ length: count }, () => Object.assign(new Image(), { src: picture, alt: '' }))
     sheet.append(...images)
@@ -30,8 +32,9 @@ export function printer() {
     addEventListener('pointerdown', () => sheet.remove(), { once: true })
   })
 
-  return (link: HTMLAnchorElement) => {
+  return (link: HTMLAnchorElement, height = 1) => {
     picture = link.href
+    tall = height
     fillPage()
     dialog.showModal()
   }

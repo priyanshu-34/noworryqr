@@ -97,6 +97,45 @@ for (const [size, link] of [['short', 'https://shop.com/a'], ['long', `https://s
   })
 }
 
+for (const [size, link] of [['short', 'https://shop.com/a'], ['long', `https://shop.com/${'menu-'.repeat(80)}`]] as const) {
+  test(`a ${size} code in a frame can be scanned and printed`, async ({ page }) => {
+    await page.goto('/')
+    await page.getByText('Holds your link directly').click()
+    await page.getByRole('textbox', { name: 'Your link' }).fill(link)
+    await submit(page)
+    await expect(page.locator('#ready')).toBeVisible()
+    const picture = page.locator('#qr')
+    const plain = await picture.getAttribute('src')
+
+    await page.getByRole('button', { name: 'Menu', exact: true }).click()
+    await expect(page.getByLabel('Frame text')).toHaveValue('Menu')
+    await expect(picture).toHaveAttribute('alt', /in a frame that says Menu$/)
+    await expect(page.locator('#design-message')).toContainText('We do not save')
+    await page.getByLabel('Frame text').fill('मेन्यू <b>&"देखें')
+    await page.getByRole('button', { name: 'Green' }).click()
+    await expect(picture).toHaveAttribute('alt', /<b>&"देखें$/)
+    // A frame makes a very full code a little smaller, so the app may say that it is harder to read.
+    await expect(page.locator('#scan-test')).toContainText(size === 'short' ? 'Scan test passed' : /passed|hard to read/)
+    const png = PNG.sync.read(await download(page, 'PNG'))
+    expect([png.width, png.height]).toEqual([1106, 1270])
+    expect(decode(await download(page, 'PNG'))).toBe(link)
+    expect(await decodeSvg(page)).toBe(link)
+    expect((await download(page, 'SVG')).toString()).not.toContain('<b>')
+    if (size === 'short') await page.locator('#result').screenshot({ path: 'test-results/frame.png' })
+
+    await page.getByRole('button', { name: 'Print', exact: true }).click()
+    await page.locator('#print-size').selectOption('5')
+    await expect(page.locator('#print-fit')).toHaveText('12 fit on one A4 page.')
+    await page.keyboard.press('Escape')
+
+    await page.getByRole('button', { name: 'Remove frame' }).click()
+    await expect(page.getByRole('button', { name: 'Remove frame' })).toBeHidden()
+    await page.getByRole('button', { name: 'Black' }).click()
+    await expect(picture).toHaveAttribute('src', plain!)
+    await expect(page.locator('#design-message')).toBeEmpty()
+  })
+}
+
 test('the design warns about bad colours, bad pictures and too much text', async ({ page }) => {
   await page.goto('/')
   await page.getByText('Holds your link directly').click()

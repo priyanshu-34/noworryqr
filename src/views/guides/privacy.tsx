@@ -14,7 +14,7 @@ export const privacy = (env: Env) => (
       <li>Fixed codes are drawn in your browser. If you are not signed in, their links, WiFi details, contacts, WhatsApp numbers and messages are never sent to us.</li>
       <li>If you are signed in, we save your fixed codes in your account until you delete them. That includes WiFi passwords and contact details. They are encrypted in our database.</li>
       <li>Pictures you upload to <a href="/will-this-qr-code-die">check a QR code</a> stay in your browser.</li>
-      <li>Colours and logos also stay in your browser. We do not save them.</li>
+      <li>Colours, logos and frame text also stay in your browser. We do not save them.</li>
     </ul>
     <h2>When you visit any page</h2>
     <p>To stop abuse, Cloudflare counts requests from your IP address for one minute. We do not keep these counts.</p>

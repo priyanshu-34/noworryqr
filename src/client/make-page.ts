@@ -12,7 +12,7 @@ type Shown = { text: string; label: string; after?: string; save?: { kind: strin
 
 const SCAN_TEST = {
   good: 'Scan test passed. Still try one print with your phone.',
-  hard: 'Scan test: this code may be hard to read from far away. Print it larger, or use less text, no logo or stronger colours.',
+  hard: 'Scan test: this code may be hard to read from far away. Print it larger, or use less text, stronger colours, or no logo or frame.',
   fails: 'Scan test failed. Phones may not read this code. Use a dark code on a light background, or remove the logo.',
 }
 
@@ -58,14 +58,17 @@ export function makePage(form: HTMLFormElement) {
   const chosen = (group: string) => (form.elements.namedItem(group) as RadioNodeList).value
   const editable = () => chosen('kind') === 'link' && chosen('type') === 'editable'
 
+  const frame = () => value('frame').trim()
+
   let shown: Shown | undefined
   let logo: string | undefined
   let testTimer: ReturnType<typeof setTimeout> | undefined
 
   async function show(next: Shown) {
-    await draw(next.text, $('#qr'), $('#png'), $('#svg'), { dark: value('dark'), light: value('light'), logo })
+    const words = frame()
+    await draw(next.text, $('#qr'), $('#png'), $('#svg'), { dark: value('dark'), light: value('light'), logo, frame: words })
     shown = next
-    $<HTMLImageElement>('#qr').alt = `QR code that holds ${next.label}`
+    $<HTMLImageElement>('#qr').alt = `QR code that holds ${next.label}${words && `, in a frame that says ${words}`}`
     $('#holds').textContent = `This code holds ${next.label}`
     $('#after').textContent = next.after ?? ''
     $('#claim').hidden = !!next.after
@@ -88,7 +91,10 @@ export function makePage(form: HTMLFormElement) {
     $('#scan-test').dataset.result = result
   }
   const openPrint = printer()
-  $('#print-code').addEventListener('click', () => openPrint($('#svg')))
+  $('#print-code').addEventListener('click', () => {
+    const { naturalWidth, naturalHeight } = $<HTMLImageElement>('#qr')
+    openPrint($('#svg'), naturalHeight / naturalWidth || 1)
+  })
 
   /** The code on screen stays usable when saving fails. */
   async function save(code: Shown) {
@@ -156,24 +162,36 @@ export function makePage(form: HTMLFormElement) {
   async function redesign() {
     const design = $('#design-message')
     const [dark, light] = [value('dark'), value('light')]
-    const plain = dark === '#000000' && light === '#ffffff' && !logo
+    const plain = dark === '#000000' && light === '#ffffff' && !logo && !frame()
     if (!scansWell(dark, light)) design.textContent = 'Some phones may not read these colours. Use a dark code on a light background.'
-    else design.textContent = plain ? '' : 'We do not save colours or logos, so download your code before you leave.'
+    else design.textContent = plain ? '' : 'We do not save colours, logos or frames, so download your code before you leave.'
     for (const swatch of swatches) swatch.setAttribute('aria-pressed', String(swatch.dataset.dark === dark))
     $('#remove-logo').hidden = !logo
+    $('#remove-frame').hidden = !frame()
     try {
       if (shown) await show(shown)
     } catch (error) {
       design.textContent = errorText((error as Error).message)
     }
   }
-  for (const id of ['dark', 'light']) input(id).addEventListener('input', redesign)
+  for (const id of ['dark', 'light', 'frame']) input(id).addEventListener('input', redesign)
   for (const swatch of swatches) {
     swatch.addEventListener('click', () => {
       input('dark').value = swatch.dataset.dark!
       void redesign()
     })
   }
+  for (const word of document.querySelectorAll<HTMLElement>('[data-words]')) {
+    word.addEventListener('click', () => {
+      input('frame').value = word.dataset.words!
+      void redesign()
+    })
+  }
+  $('#remove-frame').addEventListener('click', () => {
+    input('frame').value = ''
+    input('frame').focus()
+    void redesign()
+  })
   input('logo').addEventListener('change', async () => {
     const file = input('logo').files?.[0]
     if (!file) return

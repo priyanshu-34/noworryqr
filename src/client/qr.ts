@@ -1,11 +1,13 @@
 import QRCode from 'qrcode'
 
-export type Design = { dark: string; light: string; logo?: string }
+export type Design = { dark: string; light: string; logo?: string; frame?: string }
 
 const PLAIN: Design = { dark: '#000000', light: '#ffffff' }
 const MARGIN = 4
 const WIDTH = 1024
 const LOGO = 256
+// The frame's sides and its text band, as parts of the code's width.
+const [SIDE, BAND] = [0.04, 0.2]
 
 /** Turns a picture into a small square PNG, so the user's file itself is never put in the code. */
 export async function readLogo(file: File): Promise<string> {
@@ -18,10 +20,55 @@ export async function readLogo(file: File): Promise<string> {
   return canvas.toDataURL()
 }
 
-async function render(text: string, { dark, light, logo }: Design) {
+/** Draws the words as a picture, so they look the same in every print program and language. */
+async function words(text: string, color: string, width: number, height: number) {
+  const canvas = document.createElement('canvas')
+  canvas.width = width
+  canvas.height = height
+  const context = canvas.getContext('2d')!
+  const font = (size: number) => `800 ${size}px Figtree, system-ui, sans-serif`
+  const size = height * 0.62
+  await document.fonts.load(font(size), text).catch(() => {})
+  context.font = font(size)
+  context.font = font(size * Math.min(1, (width * 0.92) / context.measureText(text).width))
+  context.textAlign = 'center'
+  context.textBaseline = 'middle'
+  context.fillStyle = color
+  context.fillText(text, width / 2, height * 0.52)
+  return canvas
+}
+
+/** Puts a border around the finished code, with the words under it. The code keeps its own light margin. */
+async function addFrame(code: HTMLCanvasElement, svg: string, { dark, light }: Design, text: string) {
+  const [side, band] = [Math.round(code.width * SIDE), Math.round(code.width * BAND)]
+  const canvas = document.createElement('canvas')
+  canvas.width = code.width + side * 2
+  canvas.height = code.width + side + band
+  const context = canvas.getContext('2d')!
+  context.fillStyle = dark
+  context.beginPath()
+  context.roundRect(0, 0, canvas.width, canvas.height, side * 1.5)
+  context.fill()
+  context.drawImage(code, side, side)
+  // Twice the size, so the words stay sharp in the SVG.
+  const label = await words(text, light, code.width * 2, band * 2)
+  context.drawImage(label, side, side + code.width, code.width, band)
+
+  const squares = Number(/viewBox="0 0 (\d+)/.exec(svg)![1])
+  const unit = squares / code.width
+  const [width, height] = [canvas.width * unit, canvas.height * unit]
+  svg = svg
+    .replace(/viewBox="[^"]+"([^>]*)>/, `viewBox="${-side * unit} ${-side * unit} ${width} ${height}"$1>` +
+      `<rect x="${-side * unit}" y="${-side * unit}" width="${width}" height="${height}" rx="${side * 1.5 * unit}" fill="${dark}" shape-rendering="geometricPrecision"/>`)
+    .replace('</svg>', `<image xmlns:xlink="http://www.w3.org/1999/xlink" y="${squares}" width="${squares}" height="${band * unit}" xlink:href="${label.toDataURL()}"/></svg>`)
+  return { canvas, svg }
+}
+
+async function render(text: string, design: Design) {
+  const { dark, light, logo, frame } = design
   // A logo hides part of the code, so the code then carries more spare data.
   const options = { errorCorrectionLevel: logo ? 'H' : 'M', margin: MARGIN, color: { dark, light } } as const
-  const canvas = document.createElement('canvas')
+  let canvas = document.createElement('canvas')
   await QRCode.toCanvas(canvas, text, { ...options, width: WIDTH })
   let svg = await QRCode.toString(text, { ...options, type: 'svg' })
   if (logo) {
@@ -45,6 +92,7 @@ async function render(text: string, { dark, light, logo }: Design) {
       `<rect x="${start}" y="${start}" width="${box}" height="${box}" fill="${light}"/>` +
       `<image xmlns:xlink="http://www.w3.org/1999/xlink" x="${inner}" y="${inner}" width="${size}" height="${size}" xlink:href="${logo}"/></svg>`)
   }
+  if (frame) ({ canvas, svg } = await addFrame(canvas, svg, design, frame))
   return { png: canvas.toDataURL(), svg }
 }
 
