@@ -39,10 +39,11 @@ export function checkerPage(tool: HTMLElement) {
       show('We could not read this file.', 'Use a photo or screenshot, such as a PNG or JPG file.')
     }
   }
-  input.addEventListener('change', () => {
+  input.addEventListener('change', async () => {
     const file = input.files?.[0]
-    input.value = ''
-    if (file) void check(file)
+    if (!file) return
+    await check(file)
+    input.value = '' // so the same file can be chosen again
   })
   addEventListener('paste', (event) => {
     const file = [...(event.clipboardData?.files ?? [])].find(({ type }) => type.startsWith('image/'))
