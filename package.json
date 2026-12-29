@@ -14,7 +14,7 @@
     "deploy:test": "npm run build && wrangler d1 migrations apply DB --remote --env test && wrangler deploy --env test && wrangler deploy --env test-scan",
     "typecheck": "tsc --noEmit && tsc --noEmit -p src/client && tsc --noEmit -p tests/e2e",
     "test": "vitest run",
-    "test:e2e": "npm run build && playwright test"
+    "test:e2e": "npm run build && wrangler d1 migrations apply DB --local && wrangler d1 execute DB --local --command \"DELETE FROM limits\" && playwright test"
   },
   "dependencies": {
     "hono": "5.0.6",
