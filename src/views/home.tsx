@@ -156,6 +156,17 @@ export function homePage(env: Env, user: User | null) {
           <li><h3>It keeps working</h3><p>A code stops only if you delete it, or if its link is unsafe. {max} editable codes are free, and fixed codes are unlimited.</p></li>
         </ol>
       </section>
+      <section class="block" id="coming-soon">
+        <h2>Coming soon</h2>
+        <p class="soft">These are not ready yet. We are planning to add them next.</p>
+        <ul class="soon">
+          <li><h3>Frames with text</h3><p>Add words such as "Scan me" or "Menu" around your code.</p></li>
+          <li><h3>Saved designs</h3><p>Keep the colours and logo with each code in your account.</p></li>
+          <li><h3>More types of code</h3><p>Email, phone, plain text, UPI payment and map location.</p></li>
+          <li><h3>Many codes at once</h3><p>Upload a spreadsheet and get one code for each table or product.</p></li>
+          <li><h3>More languages</h3><p>Use the site in Hindi and other languages.</p></li>
+        </ul>
+      </section>
       <section class="block questions">
         <h2>Questions</h2>
         <details>

@@ -10,6 +10,8 @@ Free QR codes that keep working after you print them. You can change where a pri
 - The first editable code needs no login. Google sign-in adds editing, scan counts and up to 3 codes.
 - Links are checked against Cloudflare's list of malware and scam sites when they are created, when they are edited, and again later.
 
+**Coming soon:** frames with text, saved designs, more types of code (email, phone, plain text, UPI payment, map location), many codes at once from a spreadsheet, and more languages.
+
 It runs on Cloudflare Workers and D1, with TypeScript and Hono. There is no React, ORM or Redis. [Architecture](docs/architecture.md) explains why.
 
 ## Run it locally

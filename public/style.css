@@ -148,6 +148,12 @@ th, td { padding: 11px 16px 11px 0; border-bottom: 1px solid var(--line); text-a
 #verdict p { margin: 0 }
 #verdict .url { margin-top: 10px }
 
+.block h2 + .soft { margin: -12px 0 24px }
+.soon { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 14px; margin: 0; padding: 0; list-style: none }
+.soon li { margin: 0; padding: 18px 20px; border: 1px dashed #9fb5aa; border-radius: 12px }
+.soon h3 { margin: 0 0 4px; font-size: 18px }
+.soon p { margin: 0 }
+
 /* My codes */
 .top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 18px; margin-bottom: 26px }
 .top h1 { margin-bottom: 6px }
