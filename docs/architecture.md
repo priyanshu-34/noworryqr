@@ -42,7 +42,7 @@ tests/
   e2e/           A real browser
   support/       Test helpers and fake Google services
 migrations/      Database changes
-public/          Files served as they are
+public/          Files served as they are, with the Figtree font in public/fonts
 docs/            Documents
 ```
 

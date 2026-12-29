@@ -10,7 +10,7 @@ export const security: MiddlewareHandler<App> = async (c, next) => {
   const headers = {
     'content-security-policy':
       "default-src 'none'; script-src 'self' https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; " +
-      "connect-src 'self'; img-src 'self' data: blob:; style-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'",
+      "connect-src 'self'; img-src 'self' data: blob:; style-src 'self'; font-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'",
     'referrer-policy': 'strict-origin-when-cross-origin',
     'x-content-type-options': 'nosniff',
     'strict-transport-security': 'max-age=31536000',

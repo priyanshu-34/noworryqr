@@ -31,7 +31,7 @@ function logoFile(name = 'logo.png') {
   for (let i = 0; i < png.data.length; i += 4) png.data.set([200, 20, 60, 255], i)
   return { name, mimeType: 'image/png', buffer: PNG.sync.write(png) }
 }
-const openDesign = (page: Page) => page.getByText('Add colours or a logo').click()
+const openDesign = (page: Page) => page.getByText('More colours').click()
 
 test('WiFi, contact and WhatsApp codes stay in the browser', async ({ page }) => {
   const outside: string[] = []
@@ -83,7 +83,7 @@ for (const [size, link] of [['short', 'https://shop.com/a'], ['long', `https://s
     await openDesign(page)
     await setColor(page, 'Code colour', '#0b3d91')
     await setColor(page, 'Background', '#ffe600')
-    await page.getByLabel(/^Logo/).setInputFiles(logoFile())
+    await page.getByLabel('Add logo').setInputFiles(logoFile())
     await expect(page.getByRole('button', { name: 'Remove logo' })).toBeVisible()
     await expect.poll(async () => (await download(page, 'SVG')).toString()).toContain('<image')
     expect(decode(await download(page, 'PNG'))).toBe(link)
@@ -109,9 +109,9 @@ test('the design warns about bad colours, bad pictures and too much text', async
   await expect(status).toContainText('Some phones may not read these colours')
   await setColor(page, 'Code colour', '#000000')
   await expect(status).toBeEmpty()
-  await page.getByLabel(/^Logo/).setInputFiles({ name: 'logo.png', mimeType: 'image/png', buffer: Buffer.from('not a picture') })
+  await page.getByLabel('Add logo').setInputFiles({ name: 'logo.png', mimeType: 'image/png', buffer: Buffer.from('not a picture') })
   await expect(status).toContainText('could not read this picture')
-  await page.getByLabel(/^Logo/).setInputFiles(logoFile())
+  await page.getByLabel('Add logo').setInputFiles(logoFile())
   await expect(status).toContainText('too much text for a code with a logo')
 })
 
@@ -125,18 +125,32 @@ test('changing the design never makes another editable code', async ({ page }) =
   const before = decode(await download(page, 'PNG'))
   await openDesign(page)
   await setColor(page, 'Code colour', '#0b3d91')
-  await page.getByLabel(/^Logo/).setInputFiles(logoFile())
+  await page.getByLabel('Add logo').setInputFiles(logoFile())
   await expect(page.getByRole('button', { name: 'Remove logo' })).toBeVisible()
   await expect.poll(async () => (await download(page, 'SVG')).toString()).toContain('<image')
   expect(decode(await download(page, 'PNG'))).toBe(before)
   expect(posts).toBe(1)
 })
 
+test('a colour button sets the colour, and says that it is not saved', async ({ page }) => {
+  await page.goto('/')
+  await expect(page.getByRole('button', { name: 'Black' })).toHaveAttribute('aria-pressed', 'true')
+  await pick(page, 'WiFi')
+  await page.getByLabel('WiFi name').fill('Cafe')
+  await page.getByLabel('This network has no password').check()
+  await submit(page)
+  await page.getByRole('button', { name: 'Green' }).click()
+  await expect(page.getByRole('button', { name: 'Green' })).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.locator('#design-message')).toContainText('We do not save colours')
+  await expect.poll(async () => (await download(page, 'SVG')).toString()).toContain('#0a6b4b')
+  expect(decode(await download(page, 'PNG'))).toContain('S:Cafe')
+})
+
 test('every type fits a 360 px wide phone', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 740 })
   await page.goto('/')
   await openDesign(page)
-  for (const kind of ['WiFi', 'Contact', 'WhatsApp', 'Web link']) {
+  for (const kind of ['WiFi', 'Contact', 'WhatsApp', 'Link']) {
     await pick(page, kind)
     expect(await page.evaluate(() => document.documentElement.scrollWidth), kind).toBe(360)
     await page.screenshot({ path: `test-results/phone-${kind}.png` })

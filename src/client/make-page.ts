@@ -5,7 +5,8 @@ import { $ } from './dom'
 import { draw, readLogo } from './qr'
 import { getToken, resetCheck, startCheck } from './turnstile'
 
-type Shown = { text: string; label: string; after: string }
+/** Without "after", the page offers to sign in and keep the code. */
+type Shown = { text: string; label: string; after?: string }
 
 class FieldError extends Error {
   constructor(reason: string, readonly field: string) {
@@ -13,7 +14,6 @@ class FieldError extends Error {
   }
 }
 
-const CLAIM = 'Sign in to edit this code later. Without an account, this code keeps working but cannot be changed.'
 const FIXED = 'It works without us, but it cannot be changed.'
 
 const input = (id: string) => $<HTMLInputElement>(`#${id}`)
@@ -57,8 +57,10 @@ export function makePage(form: HTMLFormElement) {
     shown = next
     $<HTMLImageElement>('#qr').alt = `QR code that holds ${next.label}`
     $('#holds').textContent = `This code holds ${next.label}`
-    $('#after').textContent = next.after
-    $('#empty').hidden = true
+    $('#after').textContent = next.after ?? ''
+    $('#claim').hidden = !!next.after
+    $('#sample').hidden = true
+    $('#qr').hidden = false
     $('#ready').hidden = false
   }
 
@@ -70,7 +72,7 @@ export function makePage(form: HTMLFormElement) {
     const botToken = await getToken(form)
     const code = await api('POST', '/api/codes', { url: link.url, name: name.value, botToken }).finally(resetCheck)
     if (!code.owned) localStorage.setItem('lastCode', code.shortUrl)
-    const after = code.owned ? 'Saved in My codes. You can change its link there at any time.' : CLAIM
+    const after = code.owned ? 'Saved in My codes. You can change its link there at any time.' : undefined
     return { text: code.shortUrl, label: code.shortUrl, after }
   }
 
@@ -93,7 +95,7 @@ export function makePage(form: HTMLFormElement) {
     try {
       const make = LOCAL[chosen('kind')] ?? makeLink
       await show(await make())
-      if (innerWidth < 800) $('#result').scrollIntoView({ block: 'start' })
+      if (innerWidth <= 860) $('#result').scrollIntoView({ block: 'start' })
     } catch (error) {
       const code = (error as Error).message
       if (code === 'login_required') {
@@ -113,12 +115,15 @@ export function makePage(form: HTMLFormElement) {
     }
   })
 
+  const swatches = document.querySelectorAll<HTMLElement>('[data-dark]')
   // The design changes the code on screen. It never makes a new code.
   async function redesign() {
     const design = $('#design-message')
-    design.textContent = scansWell(value('dark'), value('light'))
-      ? ''
-      : 'Some phones may not read these colours. Use a dark code on a light background.'
+    const [dark, light] = [value('dark'), value('light')]
+    const plain = dark === '#000000' && light === '#ffffff' && !logo
+    if (!scansWell(dark, light)) design.textContent = 'Some phones may not read these colours. Use a dark code on a light background.'
+    else design.textContent = plain ? '' : 'We do not save colours or logos, so download your code before you leave.'
+    for (const swatch of swatches) swatch.setAttribute('aria-pressed', String(swatch.dataset.dark === dark))
     $('#remove-logo').hidden = !logo
     try {
       if (shown) await show(shown)
@@ -127,6 +132,12 @@ export function makePage(form: HTMLFormElement) {
     }
   }
   for (const id of ['dark', 'light']) input(id).addEventListener('input', redesign)
+  for (const swatch of swatches) {
+    swatch.addEventListener('click', () => {
+      input('dark').value = swatch.dataset.dark!
+      void redesign()
+    })
+  }
   input('logo').addEventListener('change', async () => {
     const file = input('logo').files?.[0]
     if (!file) return
@@ -158,5 +169,5 @@ export function makePage(form: HTMLFormElement) {
 
   // Someone who left without downloading can still get their code.
   const last = localStorage.getItem('lastCode')
-  if (last && !signedIn) void show({ text: last, label: last, after: CLAIM })
+  if (last && !signedIn) void show({ text: last, label: last })
 }

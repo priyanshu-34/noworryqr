@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { sessionValue } from '../../src/services/session'
-import { addCode, addUser, call, codeRow, env, mockServices, send, services, SHORT } from '../support/helpers'
+import { addCode, addUser, APP, call, codeRow, env, mockServices, send, services, SHORT } from '../support/helpers'
 
 let mine: Record<string, string>
 beforeEach(async () => {
@@ -87,5 +87,13 @@ describe('managing codes', () => {
     expect(days).toEqual([{ day: '2026-01-02', count: 5 }, { day: '2026-01-01', count: 2 }])
     const [code] = await (await send('GET', '/api/codes', undefined, mine)).json<any[]>()
     expect(code.scans).toBe(7)
+  })
+
+  it('draws the last 7 days, with empty days, and only for this account', async () => {
+    const day = (ago: number) => new Date(Date.now() - ago * 86_400_000).toISOString().slice(0, 10)
+    const add = env.DB.prepare('INSERT INTO daily_scans VALUES (?,?,?)')
+    await env.DB.batch([add.bind('mine001', day(0), 3), add.bind('mine001', day(6), 1), add.bind('mine001', day(7), 9), add.bind('other01', day(0), 50)])
+    const html = await (await call(`${APP}/codes`, { headers: mine })).text()
+    expect(html).toContain('Scans on the last 7 days, oldest first: 1, 0, 0, 0, 0, 0, 3')
   })
 })

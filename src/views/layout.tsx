@@ -9,6 +9,8 @@ type Props = {
   /** Address in search results. Pages without it stay out of search. */
   path?: string
   user?: User | null
+  /** Address of the menu link to mark as the page you are on. */
+  current?: string
   scripts?: boolean
   /** The short domain shows no menu, because its visitors came to scan. */
   plain?: boolean
@@ -21,7 +23,7 @@ export const SITE_LINKS: [string, string][] = [
   ['/free-qr-code-plans-compared', 'Free plans compared'],
 ]
 
-export function Layout({ env, title, description, path, user, scripts, plain, children }: Props) {
+export function Layout({ env, title, description, path, user, current, scripts, plain, children }: Props) {
   const home = origin(env.APP_HOST)
   const url = home + path
   return (
@@ -50,24 +52,26 @@ export function Layout({ env, title, description, path, user, scripts, plain, ch
         {env.TEST_NOTE && <p class="note">{env.TEST_NOTE}</p>}
         {!plain && (
           <header class="bar">
-            <a class="brand" href="/">{env.APP_NAME}</a>
-            <nav aria-label="Main">
-              {user ? (
-                <>
-                  <a href="/codes">My codes</a>
-                  <form method="post" action="/logout"><button class="link">Sign out</button></form>
-                </>
-              ) : (
-                <a href="/login?next=/codes">Sign in</a>
-              )}
-            </nav>
+            <div class="inner">
+              <a class="brand" href="/"><img src="/icon.svg" alt="" width="26" height="26" />{env.APP_NAME}</a>
+              <nav aria-label="Main">
+                {user ? (
+                  <>
+                    <a href="/codes" aria-current={current === '/codes' ? 'page' : undefined}>My codes</a>
+                    <form method="post" action="/logout"><button class="link">Sign out</button></form>
+                  </>
+                ) : (
+                  <a href="/login?next=/codes">Sign in</a>
+                )}
+              </nav>
+            </div>
           </header>
         )}
         <main>{children}</main>
         {!plain && (
           <footer>
-            <nav aria-label="Guides">{SITE_LINKS.map(([href, text]) => <a href={href}>{text}</a>)}</nav>
-            <nav aria-label="About">
+            <nav class="inner" aria-label="Footer">
+              {SITE_LINKS.map(([href, text]) => <a href={href}>{text}</a>)}
               <a href="/about">About</a>
               <a href="/report">Report a code</a>
               <a href="/privacy">Privacy</a>

@@ -13,6 +13,20 @@ export async function scansByDay(db: D1Database, id: string, days: number): Prom
   return results
 }
 
+/** Scans of all codes in an account since a day, as code ID, then day, then count. */
+export async function recentScans(db: D1Database, userId: string, since: string): Promise<Map<string, Map<string, number>>> {
+  const { results } = await db
+    .prepare(
+      `SELECT s.code_id, s.day, s.count FROM codes c JOIN daily_scans s ON s.code_id = c.id
+       WHERE c.user_id = ? AND s.day >= ?`,
+    )
+    .bind(userId, since)
+    .all<{ code_id: string; day: string; count: number }>()
+  const scans = new Map<string, Map<string, number>>()
+  for (const { code_id, day, count } of results) scans.set(code_id, (scans.get(code_id) ?? new Map()).set(day, count))
+  return scans
+}
+
 export async function countScans(db: D1Database, day: string): Promise<number> {
   const row = await db
     .prepare('SELECT COALESCE(SUM(count), 0) AS n FROM daily_scans WHERE day = ?')

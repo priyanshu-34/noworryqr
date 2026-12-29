@@ -50,7 +50,7 @@ test('first code needs no login, a second one does, and login keeps both', async
 
   await create(page, 'shop.com/second')
   await expect(page.getByRole('heading', { name: 'Sign in to make more codes' })).toBeVisible({ timeout: 20_000 })
-  await page.getByRole('link', { name: 'Sign in with Google' }).click()
+  await page.getByRole('link', { name: 'Continue with Google' }).click()
   await expect(page.getByRole('link', { name: 'My codes' })).toBeVisible()
   await expect(page.getByRole('textbox', { name: 'Your link' })).toHaveValue('shop.com/second')
 
@@ -97,7 +97,7 @@ test('editing changes the printed code, and names are shown as text', async ({ p
   expect((await request.get(short, { maxRedirects: 0 })).headers().location).toBe('https://shop.com/winter')
 
   await page.reload()
-  await page.getByText('1 scan', { exact: true }).click()
+  await page.getByText('Scans per day').click()
   await expect(page.locator('.days')).toContainText(': 1')
 
   await page.getByRole('button', { name: 'Delete' }).click()
@@ -132,10 +132,10 @@ test('forgets the last code after signing in', async ({ page }) => {
 
 test('works with the keyboard alone', async ({ page }) => {
   await page.goto('/')
-  await page.getByLabel(/^Editable/).focus()
-  await page.keyboard.press('ArrowDown')
-  await page.keyboard.press('Tab')
+  await page.getByRole('textbox', { name: 'Your link' }).focus()
   await page.keyboard.type('shop.com/keys')
+  await page.keyboard.press('Tab')
+  await page.keyboard.press('ArrowDown')
   await page.keyboard.press('Enter')
   await expect(page.getByRole('link', { name: 'Download PNG' })).toBeVisible()
 })
