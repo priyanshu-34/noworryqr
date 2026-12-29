@@ -47,6 +47,7 @@ export function Layout({ env, title, description, path, user, scripts, plain, ch
         {scripts && <script src="/app.js" defer></script>}
       </head>
       <body data-user={user ? 'yes' : undefined}>
+        {env.TEST_NOTE && <p class="note">{env.TEST_NOTE}</p>}
         {!plain && (
           <header class="bar">
             <a class="brand" href="/">{env.APP_NAME}</a>

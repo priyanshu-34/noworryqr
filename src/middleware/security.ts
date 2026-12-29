@@ -16,5 +16,6 @@ export const security: MiddlewareHandler<App> = async (c, next) => {
     'strict-transport-security': 'max-age=31536000',
   }
   for (const [name, value] of Object.entries(headers)) c.header(name, value)
+  if (c.env.TEST_NOTE) c.header('x-robots-tag', 'noindex')
   if (!c.res.headers.has('cache-control')) c.header('cache-control', 'private, no-store')
 }

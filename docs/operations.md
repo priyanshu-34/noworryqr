@@ -2,6 +2,12 @@
 
 All commands act on the live site when they include `--env production --remote`.
 
+## Test version
+
+`npm run deploy:test` puts the app on free `workers.dev` addresses with its own database. `TEST_NOTE` shows a warning on every page and keeps the site out of search. Two Workers run the same code, one for the site and one for scans. Only the site (`--env test`) needs secrets.
+
+Codes made there stop working when the test version is removed, so never print them for real use.
+
 ## First deploy
 
 1. Add both domains to Cloudflare, and turn on **Always Use HTTPS** for each. Pick the short domain carefully. It is printed inside every code and can never change.

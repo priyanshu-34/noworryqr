@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { publicPaths } from '../../src/views/search'
-import { APP, call } from '../support/helpers'
+import { APP, call, env } from '../support/helpers'
 
 const count = (html: string, text: RegExp) => html.match(text)?.length ?? 0
 
@@ -48,6 +48,18 @@ describe('public pages', () => {
   it('keep account pages out of search', async () => {
     expect(await (await call(`${APP}/report`)).text()).toContain('noindex')
     expect((await call(`${APP}/codes`)).headers.get('location')).toBe('/login?next=/codes')
+  })
+
+  it('warn visitors and stay out of search in a test version', async () => {
+    const note = 'Test version. Do not print these codes.'
+    for (const path of publicPaths) {
+      const res = await call(APP + path, {}, { ...env, TEST_NOTE: note })
+      expect(await res.text(), path).toContain(note)
+      expect(res.headers.get('x-robots-tag'), path).toBe('noindex')
+    }
+    const live = await call(APP)
+    expect(await live.text()).not.toContain('class="note"')
+    expect(live.headers.get('x-robots-tag')).toBeNull()
   })
 
   it('send security headers', async () => {

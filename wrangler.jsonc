@@ -28,6 +28,55 @@
     { "binding": "DB", "database_name": "qrneverdies", "database_id": "00000000-0000-0000-0000-000000000000", "migrations_dir": "migrations" }
   ],
   "env": {
+    // The test version, before we have a domain. A free address holds one Worker, so scans have their own.
+    "test": {
+      "name": "app",
+      "workers_dev": true,
+      "triggers": { "crons": [] },
+      "vars": {
+        "APP_NAME": "QR Never Dies",
+        "TEST_NOTE": "Test version. Please do not print codes made here. Editable codes and sign-in are not ready yet.",
+        "APP_HOST": "app.qrneverdies.workers.dev",
+        "SHORT_HOST": "s.qrneverdies.workers.dev",
+        "CONTACT_EMAIL": "hello@example.com",
+        "SOURCE_URL": "",
+        "MAKER": "SleepThenCode",
+        "MAX_CODES": "3",
+        "GOOGLE_CLIENT_ID": "",
+        "GOOGLE_AUTH_URL": "https://accounts.google.com/o/oauth2/v2/auth",
+        "GOOGLE_TOKEN_URL": "https://oauth2.googleapis.com/token",
+        "WEB_RISK_URL": "https://webrisk.googleapis.com/v1/uris:search",
+        "TURNSTILE_URL": "https://challenges.cloudflare.com/turnstile/v0/siteverify",
+        "TURNSTILE_SITEKEY": ""
+      },
+      "d1_databases": [
+        { "binding": "DB", "database_name": "qrneverdies-test", "database_id": "f2aca7e1-d623-4924-8f54-3707b514e04c", "migrations_dir": "migrations" }
+      ]
+    },
+    "test-scan": {
+      "name": "s",
+      "workers_dev": true,
+      "triggers": { "crons": [] },
+      "vars": {
+        "APP_NAME": "QR Never Dies",
+        "TEST_NOTE": "Test version. Please do not print codes made here. Editable codes and sign-in are not ready yet.",
+        "APP_HOST": "app.qrneverdies.workers.dev",
+        "SHORT_HOST": "s.qrneverdies.workers.dev",
+        "CONTACT_EMAIL": "hello@example.com",
+        "SOURCE_URL": "",
+        "MAKER": "SleepThenCode",
+        "MAX_CODES": "3",
+        "GOOGLE_CLIENT_ID": "",
+        "GOOGLE_AUTH_URL": "https://accounts.google.com/o/oauth2/v2/auth",
+        "GOOGLE_TOKEN_URL": "https://oauth2.googleapis.com/token",
+        "WEB_RISK_URL": "https://webrisk.googleapis.com/v1/uris:search",
+        "TURNSTILE_URL": "https://challenges.cloudflare.com/turnstile/v0/siteverify",
+        "TURNSTILE_SITEKEY": ""
+      },
+      "d1_databases": [
+        { "binding": "DB", "database_name": "qrneverdies-test", "database_id": "f2aca7e1-d623-4924-8f54-3707b514e04c", "migrations_dir": "migrations" }
+      ]
+    },
     // Replace every example.com value before the first deploy. See docs/operations.md.
     "production": {
       "routes": [

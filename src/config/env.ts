@@ -13,6 +13,8 @@ export type Env = {
   WEB_RISK_URL: string
   TURNSTILE_URL: string
   TURNSTILE_SITEKEY: string
+  /** Shown on every page of a test version, which also stays out of search. */
+  TEST_NOTE?: string
   // Secrets and private limits
   GOOGLE_CLIENT_SECRET: string
   WEB_RISK_KEY: string

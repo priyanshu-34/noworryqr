@@ -17,6 +17,7 @@ p, ul, ol { margin: 0 0 14px }
 a { color: inherit; text-underline-offset: 3px }
 :focus-visible { outline: 3px solid var(--ink); outline-offset: 3px }
 .lead { font-size: 20px }
+.note { margin: 0; padding: 10px 20px; background: #ffe600; color: #111; text-align: center; font-weight: 600 }
 .soft { color: var(--soft) }
 .hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
 
