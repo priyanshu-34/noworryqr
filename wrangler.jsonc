@@ -50,7 +50,7 @@
         "TURNSTILE_SITEKEY": ""
       },
       "d1_databases": [
-        { "binding": "DB", "database_name": "qrneverdies", "database_id": "00000000-0000-0000-0000-000000000000", "migrations_dir": "migrations" }
+        { "binding": "DB", "database_name": "qrneverdies", "database_id": "d91b1e5c-6120-4a01-98df-c7a9b30533a4", "migrations_dir": "migrations" }
       ]
     }
   }
